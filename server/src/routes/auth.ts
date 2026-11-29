@@ -101,6 +101,7 @@ router.post("/login", async (req: Request, res: Response) => {
     console.error("Login error:", error);
     return res.status(500).json({ error: "Internal server error during login" });
   }
+  
 });
 // GET /api/auth/me
 router.get("/me", authenticateToken, async (req: AuthRequest, res: Response) => {
