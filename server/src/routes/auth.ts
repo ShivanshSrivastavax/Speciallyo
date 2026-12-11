@@ -67,14 +67,12 @@ router.post("/register", async (req: Request, res: Response) => {
 router.post("/login", async (req: Request, res: Response) => {
   try {
     const validatedData = loginSchema.parse(req.body);
-
     const user = await prisma.user.findUnique({
       where: { email: validatedData.email.toLowerCase() },
     });
     if (!user) {
       return res.status(401).json({ error: "Invalid email or password" });
     }
-
     const isMatch = await bcrypt.compare(validatedData.password, user.passwordHash);
     if (!isMatch) {
       return res.status(401).json({ error: "Invalid email or password" });
