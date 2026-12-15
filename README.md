@@ -1,101 +1,49 @@
-# 💖 Speciallyo (LoveLink) — Interactive Proposal Web Application
+# Speciallyo
 
-> Create personalized, playful, and romantic proposal pages that make them smile, laugh, and say **YES!**
+Write a personal proposal letter, publish a shareable link or QR code, and see the recipient's reply. The React frontend is configured for Firebase Hosting. The Express API owns authentication and uses Prisma to access PostgreSQL.
 
-🌐 **Live Website**: [https://speciallyo.web.app](https://speciallyo.web.app)
-🐙 **GitHub Repository**: [https://github.com/ShivanshSrivastavax/Speciallyo](https://github.com/ShivanshSrivastavax/Speciallyo)
-🐘 **Database**: Neon Serverless PostgreSQL (`royal-poetry-03626180`)
+## Run locally
 
----
+Use Node 22.12 or newer and PostgreSQL. The included Compose file starts a local PostgreSQL database with `docker compose up -d`. A locally installed PostgreSQL server also works.
 
-## ✨ Features
+1. Copy [server/.env.example](server/.env.example) to `server/.env`. Use a development database and generate a signing secret with `node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"`.
+2. From the repository root, run the commands below. Apply migrations only to the development database configured in the first step.
 
-- **🪄 Playful "No" Button Physics**:
-  - **The Evader**: The "No" button playfully flees the cursor and finger taps in panic.
-  - **Shrinking No**: Shrinks with each click attempt until it vanishes.
-  - **Growing Yes**: The "Yes" button grows bigger with each hover until it covers the screen.
-  - **Teleportation**: Jumps between random screen quadrants.
-- **💌 Romantic Visuals & Micro-Interactions**:
-  - Realistic opening letter / envelope animation.
-  - Floating ambient hearts and sparkle effects.
-  - Curated reaction GIFs (cute bears, hugging cats, peach & goma, anime love).
-  - Confetti explosion and celebratory chimes upon clicking "YES".
-- **🎵 Spotify & Secret Love Letter**:
-  - Embedded Spotify songs/playlists.
-  - Handwritten-style secret note revealed upon acceptance.
-- **📊 Creator Dashboard & Analytics**:
-  - Real-time response tracker with exact acceptance timestamps.
-  - Visitor device and browser logs.
-  - Instant shareable links with custom slugs (`/p/:slug`).
-  - High-resolution QR Code generator with instant PNG download.
-- **🔐 Secure Authentication**:
-  - JWT-based authentication with bcrypt password hashing and Zod input validation.
-  - SQLite default (with PostgreSQL Docker support).
+   ```sh
+   cd server
+   npm ci
+   npm run prisma:generate
+   npx prisma migrate deploy
+   npm run dev
+   ```
 
----
+3. In a second terminal, start the frontend.
 
-## 🚀 Quick Start
+   ```sh
+   cd client
+   npm ci
+   npm run dev
+   ```
 
-### 1. Backend Server Setup
-```bash
-cd server
-npm install
-npx prisma generate
-npx prisma db push
-npm run dev
-```
-The server runs on **`http://localhost:5000`**.
+The defaults are `http://localhost:5000` for Express and `http://localhost:5173` for Vite. If you use another hostname or port, set `CLIENT_URL` to the browser origin and `VITE_API_URL` to the API base URL. The fictional example at `/demo` works without seed data or an account. To test the full workflow, register an account in your local database.
 
-### 2. Frontend Client Setup
-```bash
-cd client
-npm install
-npm run dev
-```
-The client runs on **`http://localhost:5173`**.
+## Verification
 
----
-
-## 🗄️ Database & Environment Variables
-
-### Server (`server/.env`)
-```env
-DATABASE_URL="file:./dev.db"
-JWT_SECRET="super-secret-jwt-key"
-CLIENT_URL="http://localhost:5173"
-SERVER_URL="http://localhost:5000"
-PORT=5000
+```sh
+npm run lint --prefix client
+npm run build
+npm run build --prefix server
 ```
 
-### Optional PostgreSQL Docker
-If you wish to use PostgreSQL instead of SQLite:
-```bash
-docker-compose up -d
-```
-Update `server/prisma/schema.prisma` datasource to `postgresql` and set `DATABASE_URL="postgresql://root:password@localhost:5432/lovelink?schema=public"`.
+For the API smoke test, apply the migrations to a disposable local PostgreSQL database. Set `TEST_DATABASE_URL` to that database connection string in your shell and run `npm test`. The test starts its own API process and exercises registration, ownership, draft and archive visibility, retry deduplication, and date plans with fictional records.
 
----
+## Release checklist
 
-## 📡 API Overview
+1. Revoke the exposed Neon credential and review available activity logs. Use a maintenance page if needed during the cutover. Use distinct PostgreSQL credentials for runtime and migrations. The runtime role needs only access to the application tables and sequences it uses.
+2. Verify the existing schema and take a backup. For an existing database whose pre-change tables match the baseline and have no Prisma migration history, mark `20261215000000_baseline` applied with `npx prisma migrate resolve --applied 20261215000000_baseline`, then run `npx prisma migrate deploy`. Apply both migrations normally on a fresh database. Test the procedure on a staging copy first. [Prisma baselining guide](https://www.prisma.io/docs/orm/prisma-migrate/workflows/baselining)
+3. Deploy Express to an HTTPS Node host. Configure `DATABASE_URL`, a fresh `JWT_SECRET`, `CLIENT_URL`, and `TRUST_PROXY_HOPS` if the host puts the API behind trusted proxies. Run `npm ci`, `npm run prisma:generate`, and `npm run build` before starting with `npm run start`. Confirm `/health` and test API operations against the intended database.
+4. Configure `RESET_EMAIL_API_KEY` and `RESET_EMAIL_FROM` with a verified Resend sender, then verify delivery to a staging test account before inviting existing users to reset their passwords. Legacy SHA‑256 sign-in is disabled by default. Enable `ALLOW_LEGACY_PASSWORD_UPGRADE` only when the incident review supports it. Authenticated bcrypt accounts can sign in with their existing password. All prior browser sessions require a new sign-in. [Resend email API](https://resend.com/docs/api-reference/emails/send-email)
+5. Set `VITE_API_URL` to the HTTPS API origin before building `client/dist` for Firebase. Alternatively, route `/api` to your API on the same origin before the SPA fallback. Keep database configuration and mail credentials server-side.
+6. Confirm that both recipient paths, `/p/:slug` and `/propose/:slug`, resolve to the same letter. Test sharing, QR scanning, saving replies, and dashboard refresh on iPhone Safari, Android Chrome, and with keyboard navigation before release.
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `POST` | `/api/auth/register` | Create a new user account |
-| `POST` | `/api/auth/login` | Login and receive JWT |
-| `GET` | `/api/auth/me` | Fetch authenticated user |
-| `GET` | `/api/proposals` | List user's proposals with response counts |
-| `POST` | `/api/proposals` | Create a new customized proposal |
-| `GET` | `/api/proposals/:id` | Get proposal details & analytics |
-| `PUT` | `/api/proposals/:id` | Update proposal parameters |
-| `DELETE` | `/api/proposals/:id` | Delete proposal |
-| `GET` | `/api/proposals/:id/responses` | Fetch responses and visitor logs |
-| `GET` | `/api/public/proposals/:slug` | Public proposal page data |
-| `POST` | `/api/public/proposals/:slug/respond` | Submit recipient acceptance |
-| `POST` | `/api/public/proposals/:slug/visit` | Track visitor view |
-
----
-
-## 🎨 Tech Stack
-
-- **Frontend**: React 19, Vite, Tailwind CSS, Framer Motion, Lucide Icons, QRCode.react, Zustand, Axios.
-- **Backend**: Node.js, Express, TypeScript, Prisma ORM, SQLite / PostgreSQL, Zod, JWT, Bcrypt.
+See [PLAN.md](PLAN.md) for the release goals and test matrix.

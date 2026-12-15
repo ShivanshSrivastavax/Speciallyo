@@ -1,136 +1,121 @@
-import { Router, Request, Response } from "express";
+import { Prisma } from "@prisma/client";
+import { Router } from "express";
+import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { prisma } from "../index";
+import { prisma } from "../db";
+import { readFollowUp } from "../followUp";
 
 const router = Router();
-
-const responseSchema = z.object({
-  response: z.string().min(1, "Response text is required").max(500),
+const proposalSelect = {
+  id: true, slug: true, published: true, archivedAt: true, loveNote: true,
+  recipientName: true, senderName: true, intro: true, question: true, icon: true,
+  gifUrl: true, spotifyUrl: true, buttonAnimation: true,
+  photos: { select: { url: true }, orderBy: { position: "asc" } },
+} satisfies Prisma.ProposalSelect;
+const replySchema = z.object({ answer: z.enum(["yes", "not_now"]), submissionKey: z.uuid({ version: "v4" }) });
+const planSchema = z.object({
+  submissionKey: z.uuid({ version: "v4" }),
+  plan: z.discriminatedUnion("type", [
+    z.object({ type: z.literal("two_options"), choice: z.string().trim().min(1).max(120) }),
+    z.object({
+      type: z.literal("date_plan"), date: z.iso.date(),
+      time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+      activity: z.string().trim().min(1).max(120), location: z.string().trim().max(250).optional(),
+    }),
+  ]),
+});
+const submissionLimit = rateLimit({
+  windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false,
+  message: { error: "Too many submissions. Please wait before trying again." },
 });
 
-const visitSchema = z.object({
-  device: z.string().optional(),
-  country: z.string().optional(),
-  userAgent: z.string().optional(),
+async function publishedProposal(db: Prisma.TransactionClient, slug: string) {
+  const exact = await db.proposal.findUnique({ where: { slug }, select: proposalSelect });
+  const proposal = exact ?? await db.proposal.findFirst({
+    where: { slug: { equals: slug, mode: "insensitive" } }, orderBy: { createdAt: "asc" }, select: proposalSelect,
+  });
+  return proposal?.published && !proposal.archivedAt ? proposal : null;
+}
+
+async function writePublic<T>(callback: (db: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await prisma.$transaction(callback, { isolationLevel: "Serializable" });
+    } catch (error) {
+      if (attempt === 2 || !(error instanceof Prisma.PrismaClientKnownRequestError)
+          || !["P2034", "P2002"].includes(error.code)) throw error;
+    }
+  }
+}
+
+router.get("/:slug", async (req, res) => {
+  const proposal = await publishedProposal(prisma, String(req.params.slug));
+  if (!proposal) return res.status(404).json({ error: "This letter is unavailable." });
+  const { id, published, archivedAt, loveNote, ...presentation } = proposal;
+  return res.json({ proposal: presentation });
 });
 
-// GET /api/public/proposals/:slug - Get public presentation data
-router.get("/:slug", async (req: Request, res: Response) => {
-  try {
-    const slug = String(req.params.slug);
+router.post("/:slug/respond", submissionLimit, async (req, res) => {
+  const input = replySchema.safeParse(req.body);
+  if (!input.success) return res.status(400).json({ error: "Please choose a reply." });
+  const { answer, submissionKey } = input.data;
+  const result = await writePublic(async (db) => {
+    const proposal = await publishedProposal(db, String(req.params.slug));
+    if (!proposal) return null;
+    const reply = await db.proposalResponse.upsert({
+      where: { proposalId_submissionKey: { proposalId: proposal.id, submissionKey } },
+      update: {},
+      create: { proposalId: proposal.id, submissionKey, answer, response: answer === "yes" ? "Yes" : "Not now" },
+      select: { answer: true, createdAt: true },
+    });
+    const followUp = reply.answer === "yes" ? readFollowUp(proposal.loveNote) : null;
+    return { ...reply, followUp };
+  });
+  if (!result) return res.status(404).json({ error: "This letter is unavailable." });
+  if (result.answer !== answer) return res.status(409).json({ error: "This reply has already been saved." });
+  return res.json(result);
+});
 
-    const proposal = await prisma.proposal.findUnique({
-      where: { slug },
-      select: {
-        id: true,
-        slug: true,
-        recipientName: true,
-        question: true,
-        icon: true,
-        gifUrl: true,
-        gifProvider: true,
-        spotifyUrl: true,
-        loveNote: true,
-        buttonAnimation: true,
-        published: true,
-        createdAt: true,
-        photos: {
-          select: {
-            id: true,
-            url: true,
-            position: true,
-          },
-          orderBy: { position: "asc" },
-        },
+router.put("/:slug/plan", submissionLimit, async (req, res) => {
+  const input = planSchema.safeParse(req.body);
+  if (!input.success) return res.status(400).json({ error: "Please complete the date plan." });
+  const { submissionKey, plan } = input.data;
+  const outcome = await writePublic(async (db) => {
+    const proposal = await publishedProposal(db, String(req.params.slug));
+    if (!proposal) return "missing";
+    const followUp = readFollowUp(proposal.loveNote);
+    if (followUp.type !== plan.type) return "changed";
+    if (plan.type === "two_options" && ![followUp.option1, followUp.option2].includes(plan.choice)) {
+      return "changed";
+    }
+    const updated = await db.proposalResponse.updateMany({
+      where: { proposalId: proposal.id, submissionKey, answer: "yes" },
+      data: plan.type === "date_plan" ? {
+        planDate: plan.date, planTime: plan.time, planActivity: plan.activity,
+        planLocation: plan.location || null, planChoice: null,
+      } : {
+        planChoice: plan.choice, planDate: null, planTime: null, planActivity: null, planLocation: null,
       },
     });
-
-    if (!proposal) {
-      return res.status(404).json({ error: "Proposal page not found" });
-    }
-
-    if (!proposal.published) {
-      return res.status(403).json({ error: "This proposal is currently private or unpublished." });
-    }
-
-    return res.json({ proposal });
-  } catch (error) {
-    console.error("Get public proposal error:", error);
-    return res.status(500).json({ error: "Failed to load proposal" });
-  }
+    return updated.count ? "saved" : "missing";
+  });
+  if (outcome === "changed") return res.status(409).json({ error: "The creator changed the options. Your reply is still saved." });
+  if (outcome === "missing") return res.status(404).json({ error: "This reply is unavailable." });
+  return res.json({ saved: true });
 });
 
-// POST /api/public/proposals/:slug/respond - Submit recipient answer ("YES!", etc.)
-router.post("/:slug/respond", async (req: Request, res: Response) => {
-  try {
-    const slug = String(req.params.slug);
-    const validated = responseSchema.parse(req.body);
-
-    const proposal = await prisma.proposal.findUnique({
-      where: { slug },
-      select: { id: true, published: true },
+router.post("/:slug/visit", async (req, res) => {
+  const saved = await writePublic(async (db) => {
+    const proposal = await publishedProposal(db, String(req.params.slug));
+    if (!proposal) return false;
+    const userAgent = req.get("User-Agent")?.slice(0, 255);
+    await db.visitor.create({
+      data: { proposalId: proposal.id, device: /Mobi|Android/i.test(userAgent || "") ? "Mobile" : "Desktop" },
     });
-
-    if (!proposal) {
-      return res.status(404).json({ error: "Proposal not found" });
-    }
-
-    if (!proposal.published) {
-      return res.status(403).json({ error: "Proposal is not published" });
-    }
-
-    const savedResponse = await prisma.proposalResponse.create({
-      data: {
-        proposalId: proposal.id,
-        response: validated.response,
-      },
-    });
-
-    return res.status(201).json({
-      message: "Response recorded! 🎉",
-      responseId: savedResponse.id,
-      timestamp: savedResponse.createdAt,
-    });
-  } catch (error: any) {
-    if (error instanceof z.ZodError) {
-      return res.status(400).json({ error: error.issues[0]?.message || "Validation error" });
-    }
-    console.error("Submit response error:", error);
-    return res.status(500).json({ error: "Failed to record response" });
-  }
-});
-
-// POST /api/public/proposals/:slug/visit - Record visitor view
-router.post("/:slug/visit", async (req: Request, res: Response) => {
-  try {
-    const slug = String(req.params.slug);
-    const validated = visitSchema.parse(req.body || {});
-
-    const proposal = await prisma.proposal.findUnique({
-      where: { slug },
-      select: { id: true },
-    });
-
-    if (!proposal) {
-      return res.status(404).json({ error: "Proposal not found" });
-    }
-
-    const userAgent = validated.userAgent || String(req.headers["user-agent"] || "unknown");
-
-    await prisma.visitor.create({
-      data: {
-        proposalId: proposal.id,
-        userAgent: userAgent.slice(0, 255),
-        device: validated.device || "desktop/mobile",
-        country: validated.country || "unknown",
-      },
-    });
-
-    return res.json({ success: true });
-  } catch (error) {
-    console.error("Record visit error:", error);
-    return res.status(500).json({ error: "Failed to record visitor" });
-  }
+    return true;
+  });
+  if (!saved) return res.status(404).json({ error: "This letter is unavailable." });
+  return res.status(204).end();
 });
 
 export default router;

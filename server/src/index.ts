@@ -1,45 +1,21 @@
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
-import { PrismaClient } from "@prisma/client";
+import { config } from "./config";
 import authRoutes from "./routes/auth";
 import proposalRoutes from "./routes/proposals";
 import publicRoutes from "./routes/public";
 
-dotenv.config();
-
 const app = express();
-const port = process.env.PORT || 5000;
-export const prisma = new PrismaClient();
-
-// Middlewares
-app.use(
-  helmet({
-    contentSecurityPolicy: false,
-    crossOriginResourcePolicy: false,
-    crossOriginEmbedderPolicy: false,
-  })
-);
-
-const allowedOrigin = process.env.CLIENT_URL || "http://localhost:5173";
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Allow requests with no origin (e.g. mobile apps, curl) or matching client
-      if (!origin || origin === allowedOrigin || origin.startsWith("http://localhost:")) {
-        callback(null, true);
-      } else {
-        callback(null, true); // Permissive for preview/local dev
-      }
-    },
-    credentials: true,
-  })
-);
-
-app.use(express.json({ limit: "10mb" }));
-app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+app.set("trust proxy", config.trustProxyHops);
+app.use(helmet());
+app.use(cors({ origin: config.clientOrigin }));
+app.use(express.json({ limit: "64kb" }));
+app.use("/api", (_req, res, next) => {
+  res.set("Cache-Control", "no-store");
+  next();
+});
 
 // Rate Limiting
 const limiter = rateLimit({
@@ -51,7 +27,14 @@ const limiter = rateLimit({
 app.use(limiter);
 
 // Routes
-app.use("/api/auth", authRoutes);
+app.use("/api/auth", rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: (req) => req.method === "GET",
+  message: { error: "Too many attempts. Please try again shortly." },
+}), authRoutes);
 app.use("/api/proposals", proposalRoutes);
 app.use("/api/public/proposals", publicRoutes);
 
@@ -60,11 +43,20 @@ app.get("/health", (req, res) => {
 });
 
 // Global Error Handler
-app.use((err: any, req: express.Request, res: express.Response, next: express.NextFunction) => {
-  console.error("Server error:", err);
-  res.status(500).json({ error: err.message || "Internal server error" });
+app.use((error: { status?: number; type?: string }, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (error.type === "entity.parse.failed") {
+    res.status(400).json({ error: "Invalid JSON request." });
+    return;
+  }
+  if (error.status === 413) {
+    res.status(413).json({ error: "Request is too large." });
+    return;
+  }
+  console.error("Unexpected API error", error instanceof Error ? error.name : "");
+  res.status(500).json({ error: "Internal server error" });
 });
 
-app.listen(port, () => {
-  console.log(`💖 LoveLink Server is running on port ${port}`);
+const server = app.listen(config.port, () => {
+  const address = server.address();
+  console.log(`Speciallyo API is running on port ${typeof address === "object" && address ? address.port : config.port}`);
 });

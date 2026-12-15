@@ -1,55 +1,50 @@
-import React, { useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Navbar from './components/Navbar';
-import FloatingHearts from './components/FloatingHearts';
 import ProtectedRoute from './components/ProtectedRoute';
 import Home from './pages/Home';
-import Login from './pages/Login';
-import Register from './pages/Register';
-import Dashboard from './pages/Dashboard';
-import CreateProposal from './pages/CreateProposal';
-import EditProposal from './pages/EditProposal';
-import PublicProposal from './pages/PublicProposal';
-import ProposalResponses from './pages/ProposalResponses';
 import { useAuthStore } from './store/authStore';
+import { SESSION_EXPIRED_EVENT } from './services/api';
 
-function App() {
-  const { checkAuth } = useAuthStore();
+const AuthPage = lazy(() => import('./pages/AuthPage'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const ProposalBuilder = lazy(() => import('./pages/ProposalBuilder'));
+const PublicProposal = lazy(() => import('./pages/PublicProposal'));
+const ProposalResponses = lazy(() => import('./pages/ProposalResponses'));
+const Demo = lazy(() => import('./pages/Demo'));
 
+export default function App() {
   useEffect(() => {
+    const { checkAuth, logout } = useAuthStore.getState();
+    window.addEventListener(SESSION_EXPIRED_EVENT, logout);
     checkAuth();
-  }, [checkAuth]);
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, logout);
+  }, []);
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen flex flex-col selection:bg-rose-200 selection:text-rose-900">
-        <FloatingHearts />
-        <Navbar />
-
-        <main className="flex-1">
+      <Navbar />
+      <main className="flex-1">
+        <Suspense fallback={<p className="page-status" role="status">Loading…</p>}>
           <Routes>
-            {/* Public Routes */}
             <Route path="/" element={<Home />} />
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+            <Route path="/demo" element={<Demo />} />
+            <Route path="/login" element={<AuthPage key="login" mode="login" />} />
+            <Route path="/register" element={<AuthPage key="register" mode="register" />} />
+            <Route path="/forgot-password" element={<AuthPage key="request" mode="request" />} />
+            <Route path="/reset-password" element={<AuthPage key="reset" mode="reset" />} />
             <Route path="/p/:slug" element={<PublicProposal />} />
             <Route path="/propose/:slug" element={<PublicProposal />} />
-
-            {/* Protected Routes */}
             <Route element={<ProtectedRoute />}>
               <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/create" element={<CreateProposal />} />
-              <Route path="/edit/:id" element={<EditProposal />} />
+              <Route path="/create" element={<ProposalBuilder />} />
+              <Route path="/edit/:id" element={<ProposalBuilder />} />
               <Route path="/responses/:id" element={<ProposalResponses />} />
             </Route>
-
-            {/* Fallback */}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </main>
-      </div>
+        </Suspense>
+      </main>
     </BrowserRouter>
   );
 }
-
-export default App;

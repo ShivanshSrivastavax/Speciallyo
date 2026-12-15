@@ -8,13 +8,16 @@ datasource db {
 }
 
 model User {
-  id           String     @id @default(uuid())
-  name         String
-  email        String     @unique
-  passwordHash String
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-  proposals    Proposal[]
+  id                     String     @id @default(uuid())
+  name                   String
+  email                  String     @unique
+  passwordHash           String
+  createdAt              DateTime   @default(now())
+  updatedAt              DateTime   @updatedAt
+  proposals              Proposal[]
+  passwordResetTokenHash String?    @unique
+  passwordResetExpiresAt DateTime?
+  sessionVersion         Int        @default(0)
 }
 
 model Proposal {
@@ -22,6 +25,8 @@ model Proposal {
   userId          String
   slug            String             @unique
   recipientName   String
+  senderName      String?
+  intro           String?
   question        String
   icon            String?
   gifUrl          String?
@@ -29,7 +34,9 @@ model Proposal {
   spotifyUrl      String?
   loveNote        String?
   buttonAnimation String             @default("evader")
-  published       Boolean            @default(true)
+  published       Boolean            @default(false)
+  publishedAt     DateTime?
+  archivedAt      DateTime?
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
   user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -52,12 +59,20 @@ model Photo {
 }
 
 model ProposalResponse {
-  id         String        @id @default(uuid())
-  proposalId String
-  response   String
-  createdAt  DateTime      @default(now())
-  proposal   Proposal      @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  id            String   @id @default(uuid())
+  proposalId    String
+  response      String
+  answer        String?
+  submissionKey String?
+  planDate      String?
+  planTime      String?
+  planActivity  String?
+  planLocation  String?
+  planChoice    String?
+  createdAt     DateTime @default(now())
+  proposal      Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
 
+  @@unique([proposalId, submissionKey])
   @@index([proposalId])
 }
 

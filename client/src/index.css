@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Dancing+Script:wght@600;700&family=Outfit:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 
 @theme {
@@ -19,17 +19,16 @@
 }
 
 :root {
+  --site-paper: #fff9f3;
+  --site-ink: #422732;
+  --site-rose: #882440;
+  --site-serif: 'Playfair Display', Georgia, serif;
   font-family: var(--font-sans);
   line-height: 1.5;
   font-weight: 400;
   color-scheme: light;
-  color: #1f2937;
-  background-color: #fff1f2;
-  background-image: 
-    radial-gradient(at 0% 0%, rgba(253, 164, 175, 0.25) 0px, transparent 50%),
-    radial-gradient(at 100% 0%, rgba(244, 63, 94, 0.2) 0px, transparent 50%),
-    radial-gradient(at 50% 100%, rgba(254, 205, 211, 0.3) 0px, transparent 50%);
-  background-attachment: fixed;
+  color: var(--site-ink);
+  background: var(--site-paper);
   min-height: 100vh;
 }
 
@@ -57,6 +56,34 @@ body {
 .font-heading {
   font-family: 'Outfit', sans-serif;
 }
+
+.site-shell { width: min(100% - 2rem, 70rem); margin-inline: auto; }
+.site-page { padding-block: clamp(1.8rem, 5vw, 4rem); }
+.site-heading { font: 600 clamp(2.1rem, 5vw, 4rem)/1.05 var(--site-serif); letter-spacing: -0.045em; }
+.site-heading.home-title { font-size: clamp(2.9rem, 8vw, 6.3rem); }
+.site-muted { color: #6c4c51; }
+.site-panel { border: 1px solid #e8d5c9; border-radius: 1.2rem; background: #fffdfa; padding: clamp(1rem, 4vw, 2rem); }
+.site-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 2.75rem; padding: 0.65rem 1rem; border-radius: 0.5rem;
+  border: 1px solid var(--site-rose); background: var(--site-rose); color: #fff9f4;
+  font-weight: 700; font-size: 0.9rem; text-align: center; cursor: pointer;
+}
+.site-button:hover { background: #6d1a32; }
+.site-button:disabled { opacity: 0.65; cursor: wait; }
+.site-button-light { background: transparent; color: var(--site-rose); border-color: #c6a49c; }
+.site-button-light:hover { background: #f6e8e0; }
+.text-button { color: var(--site-rose); cursor: pointer; text-decoration: underline; text-underline-offset: 0.23em; display: inline-flex; align-items: center; gap: 0.4em; }
+.page-status { padding: 2rem 1rem; text-align: center; color: #6c4c51; }
+.site-field, .letter-plan-grid label { display: grid; gap: 0.35rem; font-size: 0.89rem; font-weight: 600; min-width: 0; }
+.site-field :is(input, textarea, select), .letter-plan-grid :is(input, select) {
+  width: 100%; min-width: 0; border: 1px solid #cdb5ac; border-radius: 0.45rem;
+  background: #fff; color: var(--site-ink); min-height: 2.65rem; padding: 0.55rem 0.65rem;
+  font-size: 1rem; font-weight: 400;
+}
+.site-field textarea { resize: vertical; }
+.site-error { border-radius: 0.5rem; background: #fae3e8; color: #821b36; padding: 0.75rem 0.95rem; }
+:focus-visible { outline: 2px solid #8a2942; outline-offset: 3px; }
 
 /* Glassmorphism Classes */
 .glass-card {

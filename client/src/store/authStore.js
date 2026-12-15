@@ -1,63 +1,44 @@
-import { create } from "zustand";
-import { neonApi } from "../services/neonApi";
+import { create } from 'zustand';
+import { api, apiError, AUTH_TOKEN_KEY } from '../services/api';
 
-export const useAuthStore = create((set, get) => ({
-  user: JSON.parse(localStorage.getItem("speciallyo_user") || localStorage.getItem("lovelink_user") || "null"),
-  token: localStorage.getItem("speciallyo_token") || localStorage.getItem("lovelink_token") || null,
-  isAuthenticated: !!(localStorage.getItem("speciallyo_token") || localStorage.getItem("lovelink_token")),
+const signedOut = { user: null, isAuthenticated: false };
+const oldSessionKeys = ['speciallyo_user', 'speciallyo_token', 'lovelink_user', 'lovelink_token'];
+
+async function openSession(set, request, fallback) {
+  set({ isLoading: true });
+  try {
+    const { user, token } = await request();
+    sessionStorage.setItem(AUTH_TOKEN_KEY, token);
+    set({ user, isAuthenticated: true });
+    return { success: true };
+  } catch (error) {
+    return { success: false, error: apiError(error, fallback) };
+  } finally {
+    set({ isLoading: false });
+  }
+}
+
+export const useAuthStore = create((set) => ({
+  ...signedOut,
+  checkingSession: Boolean(sessionStorage.getItem(AUTH_TOKEN_KEY)),
   isLoading: false,
-  error: null,
-
-  login: async (email, password) => {
-    set({ isLoading: true, error: null });
-    try {
-      const { user, token } = await neonApi.login(email, password);
-      localStorage.setItem("speciallyo_token", token);
-      localStorage.setItem("speciallyo_user", JSON.stringify(user));
-      set({ user, token, isAuthenticated: true, isLoading: false, error: null });
-      return { success: true };
-    } catch (err) {
-      const message = err.message || "Login failed. Please check your credentials.";
-      set({ error: message, isLoading: false });
-      return { success: false, error: message };
-    }
-  },
-
-  register: async (name, email, password) => {
-    set({ isLoading: true, error: null });
-    try {
-      const { user, token } = await neonApi.register(name, email, password);
-      localStorage.setItem("speciallyo_token", token);
-      localStorage.setItem("speciallyo_user", JSON.stringify(user));
-      set({ user, token, isAuthenticated: true, isLoading: false, error: null });
-      return { success: true };
-    } catch (err) {
-      const message = err.message || "Registration failed. Please try again.";
-      set({ error: message, isLoading: false });
-      return { success: false, error: message };
-    }
-  },
-
+  login: (email, password) => openSession(set, () => api.login(email, password), 'Could not sign in. Try again.'),
+  register: (name, email, password) => openSession(set, () => api.register(name, email, password), 'Could not create an account. Try again.'),
   logout: () => {
-    localStorage.removeItem("speciallyo_token");
-    localStorage.removeItem("speciallyo_user");
-    localStorage.removeItem("lovelink_token");
-    localStorage.removeItem("lovelink_user");
-    set({ user: null, token: null, isAuthenticated: false, error: null });
+    sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    set({ ...signedOut, checkingSession: false });
   },
-
-  checkAuth: () => {
-    const token = localStorage.getItem("speciallyo_token") || localStorage.getItem("lovelink_token");
-    const storedUser = localStorage.getItem("speciallyo_user") || localStorage.getItem("lovelink_user");
-    if (!token || !storedUser) {
-      set({ user: null, token: null, isAuthenticated: false });
-      return;
-    }
+  checkAuth: async () => {
+    oldSessionKeys.forEach((key) => localStorage.removeItem(key));
+    const token = sessionStorage.getItem(AUTH_TOKEN_KEY);
+    if (!token) return;
     try {
-      const user = JSON.parse(storedUser);
-      set({ user, token, isAuthenticated: true });
+      const { user } = await api.me();
+      if (sessionStorage.getItem(AUTH_TOKEN_KEY) === token) set({ user, isAuthenticated: true });
     } catch {
-      set({ user: null, token: null, isAuthenticated: false });
+      if (sessionStorage.getItem(AUTH_TOKEN_KEY) === token) set(signedOut);
+    } finally {
+      set({ checkingSession: false });
     }
   },
 }));

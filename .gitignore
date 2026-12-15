@@ -8,6 +8,8 @@ node_modules/
 .env.*
 */.env
 */.env.local
+!server/.env.example
+!client/.env.example
 
 # Neon & database
 .neon/

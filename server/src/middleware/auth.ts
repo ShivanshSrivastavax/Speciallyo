@@ -1,25 +1,33 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { config } from "../config";
+import { prisma } from "../db";
 
 export interface AuthRequest extends Request {
-  user?: {
-    id: string;
-    email: string;
-  };
+  user?: { id: string; name: string; email: string };
 }
-export const authenticateToken = (req: AuthRequest, res: Response, next: NextFunction) => {
-  const authHeader = req.headers["authorization"];
-  const token = authHeader && authHeader.split(" ")[1];
 
-  if (!token) {
-    return res.status(401).json({ error: "Access token required" });
+export async function authenticateToken(req: AuthRequest, res: Response, next: NextFunction) {
+  const token = req.headers.authorization?.match(/^Bearer (\S+)$/i)?.[1];
+  if (!token) return res.status(401).json({ error: "Please sign in." });
+
+  let claims;
+  try {
+    claims = jwt.verify(token, config.jwtSecret, { algorithms: ["HS256"], issuer: "speciallyo" });
+  } catch {
+    return res.status(401).json({ error: "Your session expired. Please sign in again." });
   }
-  const secret = process.env.JWT_SECRET || "super-secret-jwt-key";
-  jwt.verify(token, secret, (err: any, user: any) => {
-    if (err) {
-      return res.status(403).json({ error: "Invalid or expired token" });
-    }
-    req.user = user as { id: string; email: string };
-    next();
+  if (typeof claims === "string" || !claims.sub || !Number.isInteger(claims.version)) {
+    return res.status(401).json({ error: "Please sign in again." });
+  }
+
+  const user = await prisma.user.findUnique({
+    where: { id: claims.sub },
+    select: { id: true, name: true, email: true, sessionVersion: true },
   });
-};
+  if (!user || user.sessionVersion !== claims.version) {
+    return res.status(401).json({ error: "Please sign in again." });
+  }
+  req.user = { id: user.id, name: user.name, email: user.email };
+  next();
+}
