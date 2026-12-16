@@ -1,0 +1,26 @@
+.keepsake { max-width: 45rem; }
+.keepsake-controls { display: grid; justify-items: stretch; gap: 0.8rem; margin-bottom: 1.5rem; }
+.keepsake-paper {
+  padding: clamp(1.35rem, 6vw, 3rem);
+  border: 1px solid #fecdd3;
+  border-radius: 1rem;
+  background: white;
+  color: #29232c;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.keepsake-heart { color: #be123c; font-size: 2.5rem; line-height: 1; }
+.keepsake-paper h2 { margin: 0.75rem 0; font: 600 clamp(1.8rem, 5vw, 2.8rem)/1.15 Georgia, serif; }
+.keepsake-paper p { max-width: 48ch; margin: 1rem auto; white-space: pre-wrap; }
+.keepsake-paper .keepsake-sender { font-style: italic; }
+.keepsake-paper .keepsake-question { font: 600 1.35rem/1.4 Georgia, serif; }
+.keepsake-paper figure { margin: 1.5rem 0; }
+.keepsake-paper figcaption { margin-top: 0.55rem; font-size: 0.9rem; }
+.keepsake-note { border-top: 1px solid #fecdd3; margin-top: 1.5rem; padding-top: 1rem; }
+@media print {
+  body:has(.keepsake), #root:has(.keepsake) { min-height: 0; margin: 0; background: white; color: black; }
+  #root:has(.keepsake) > header, main:has(.keepsake) > :not(.keepsake), .keepsake-controls { display: none; }
+  .keepsake, .keepsake-paper { width: 100%; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; color: black; }
+  .keepsake-paper figure { break-inside: avoid; }
+  .keepsake-paper img { max-height: 3in; }
+}

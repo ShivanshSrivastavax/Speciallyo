@@ -36,6 +36,7 @@ const data = async (request) => {
 
 const proposals = '/api/proposals';
 const publicProposal = (slug) => `/api/public/proposals/${encodeURIComponent(slug)}`;
+const letterAccess = (token) => token ? { Authorization: `Bearer ${token}` } : undefined;
 
 export const api = {
   login: (email, password) => data(publicApi.post('/api/auth/login', { email, password })),
@@ -50,8 +51,24 @@ export const api = {
   setStatus: (id, status) => data(creatorApi.patch(`${proposals}/${id}/status`, { status })),
   deleteProposal: (id) => creatorApi.delete(`${proposals}/${id}`),
   getResponses: (id) => data(creatorApi.get(`${proposals}/${id}/responses`)),
-  getPublicProposal: (slug, signal) => data(publicApi.get(publicProposal(slug), { signal })),
-  sendReply: (slug, answer, submissionKey) => data(publicApi.post(`${publicProposal(slug)}/respond`, { answer, submissionKey })),
-  savePlan: (slug, plan, submissionKey) => data(publicApi.put(`${publicProposal(slug)}/plan`, { plan, submissionKey })),
-  recordVisit: (slug) => publicApi.post(`${publicProposal(slug)}/visit`, {}),
+  getOwnerMedia: (id, mediaId, signal) => creatorApi.get(`${proposals}/${id}/media/${mediaId}`, { signal, responseType: 'blob' }).then(({ data }) => data),
+  getLetterMedia: (slug, mediaId, token, signal) => publicApi.get(`${publicProposal(slug)}/media/${mediaId}`, {
+    signal, responseType: 'blob', headers: letterAccess(token),
+  }).then(({ data }) => data),
+  saveMedia: (id, media) => {
+    const payload = new FormData();
+    let fileIndex = 0;
+    const manifest = media.map(({ id, kind, text, date, file }) => {
+      if (!file) return { id, kind, text, date: date || null };
+      payload.append('files', file);
+      return { kind, text, date: date || null, fileIndex: fileIndex++ };
+    });
+    payload.append('manifest', JSON.stringify(manifest));
+    return data(creatorApi.put(`${proposals}/${id}/media`, payload, { timeout: 90_000 }));
+  },
+  getPublicProposal: (slug, signal, token) => data(publicApi.get(publicProposal(slug), { signal, headers: letterAccess(token) })),
+  unlockLetter: (slug, passcode) => data(publicApi.post(`${publicProposal(slug)}/unlock`, { passcode })),
+  sendReply: (slug, answer, submissionKey, token) => data(publicApi.post(`${publicProposal(slug)}/respond`, { answer, submissionKey }, { headers: letterAccess(token) })),
+  savePlan: (slug, plan, submissionKey, token) => data(publicApi.put(`${publicProposal(slug)}/plan`, { plan, submissionKey }, { headers: letterAccess(token) })),
+  recordVisit: (slug, token) => publicApi.post(`${publicProposal(slug)}/visit`, {}, { headers: letterAccess(token) }),
 };

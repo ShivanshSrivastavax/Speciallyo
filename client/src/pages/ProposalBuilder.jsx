@@ -1,12 +1,15 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Eye } from 'lucide-react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import ProposalLetter from '../components/ProposalLetter';
 import ShareProposal from '../components/ShareProposal';
+import StoryEditor from '../components/StoryEditor';
 import { api, apiError } from '../services/api';
 import { proposalLink } from '../services/proposalLink';
+import { getLetterTemplate, getLetterTheme, letterTemplates, letterThemes } from '../proposals/presets';
+import { formatLetterTime, localDateInput, localTimeZone } from '../proposals/schedule';
 
-const templates = [
+const questionIdeas = [
   'Would you go on a date with me?',
   'Will you be my Valentine?',
   'Can I take you out for coffee?',
@@ -23,22 +26,34 @@ const gifs = [
 ];
 const defaultFollowUp = { type: 'letter_only', note: '', option1: '', option2: '', twoOptionsPrompt: '' };
 const newProposal = {
-  recipientName: '', senderName: '', intro: '', question: templates[0], slug: '',
+  recipientName: '', senderName: '', intro: '', signature: '', question: questionIdeas[0], slug: '',
   icon: '♡', gifUrl: '', spotifyUrl: '', buttonAnimation: 'none', followUp: defaultFollowUp,
 };
 const steps = ['Write', 'Personalize', 'Share'];
 
-function Editor({ proposal }) {
+function Editor({ proposal, template, showPreview = false }) {
   const initial = proposal ? {
     ...newProposal, ...proposal, senderName: proposal.senderName || '', intro: proposal.intro || '',
+    signature: proposal.signature || '', theme: getLetterTheme(proposal.theme).id,
     gifUrl: proposal.gifUrl || '', spotifyUrl: proposal.spotifyUrl || '',
     followUp: proposal.followUp || defaultFollowUp,
-  } : newProposal;
+  } : {
+    ...newProposal, question: template.question, intro: template.intro, theme: template.theme,
+    followUp: { ...defaultFollowUp, type: template.followUpType },
+  };
   const [form, setForm] = useState(initial);
+  const [starter, setStarter] = useState(template);
   const [record, setRecord] = useState(proposal);
+  const [media, setMedia] = useState(proposal?.media || []);
+  const [mediaChanged, setMediaChanged] = useState(false);
+  const ownerMedia = useCallback((mediaId, signal) => api.getOwnerMedia(record?.id, mediaId, signal), [record?.id]);
+  const [opening, setOpening] = useState(() => localDateInput(proposal?.opensAt));
+  const [expiry, setExpiry] = useState(() => localDateInput(proposal?.expiresAt));
+  const [passcode, setPasscode] = useState('');
+  const [removePasscode, setRemovePasscode] = useState(false);
   const [step, setStep] = useState(0);
   const [previewKey, setPreviewKey] = useState(0);
-  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(showPreview);
   const [published, setPublished] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -47,6 +62,23 @@ function Editor({ proposal }) {
   const navigate = useNavigate();
 
   const field = (key) => (event) => setForm((value) => ({ ...value, [key]: event.target.value }));
+  function selectTemplate(event) {
+    const nextTemplate = getLetterTemplate(event.target.value);
+    setForm((value) => ({
+      ...value,
+      question: value.question === starter.question ? nextTemplate.question : value.question,
+      intro: value.intro === starter.intro ? nextTemplate.intro : value.intro,
+      theme: value.theme === starter.theme ? nextTemplate.theme : value.theme,
+      followUp: value.followUp.type === starter.followUpType ? { ...value.followUp, type: nextTemplate.followUpType } : value.followUp,
+    }));
+    setStarter(nextTemplate);
+  }
+
+  function selectTheme(event) {
+    const theme = event.target.value;
+    setForm((value) => ({ ...value, theme }));
+    setPreviewOpen(true);
+  }
   const followUp = (key) => (event) => setForm((value) => ({
     ...value, followUp: { ...value.followUp, [key]: event.target.value },
   }));
@@ -63,18 +95,48 @@ function Editor({ proposal }) {
       setError('Enter a recipient name and a question.');
       return;
     }
+    if (media.some(({ text }) => !text.trim())) {
+      move(1);
+      setError('Add a caption to each photo and a transcript to the voice note.');
+      return;
+    }
+    const changedOpening = opening !== localDateInput(record?.opensAt);
+    const changedExpiry = expiry !== localDateInput(record?.expiresAt);
+    const opensAt = changedOpening ? opening && new Date(opening) : record?.opensAt && new Date(record.opensAt);
+    const expiresAt = changedExpiry ? expiry && new Date(expiry) : record?.expiresAt && new Date(record.expiresAt);
+    if ((changedOpening && opening && localDateInput(opensAt) !== opening)
+        || (changedExpiry && expiry && localDateInput(expiresAt) !== expiry)) {
+      setError('Choose a valid time in your time zone.');
+      return;
+    }
+    if (opensAt && expiresAt && opensAt >= expiresAt) {
+      setError('Opening time must be before link expiry.');
+      return;
+    }
     setError('');
     pending.current = true;
     setSaving(true);
     try {
       const payload = {
         recipientName: form.recipientName, senderName: form.senderName || null, intro: form.intro || null,
+        signature: form.signature.trim() || null, theme: form.theme,
         question: form.question, slug: record?.publishedAt ? undefined : form.slug.trim() || undefined,
         icon: form.icon, gifUrl: form.gifUrl.trim() || null, spotifyUrl: form.spotifyUrl.trim() || null,
         buttonAnimation: form.buttonAnimation, followUp: form.followUp,
+        opensAt: changedOpening ? opensAt ? opensAt.toISOString() : null : undefined,
+        expiresAt: changedExpiry ? expiresAt ? expiresAt.toISOString() : null : undefined,
+        passcode: removePasscode ? null : passcode.trim() || undefined,
+        notifyOnReply: Boolean(form.notifyOnReply),
       };
       const saved = record ? await api.updateProposal(record.id, payload) : await api.createProposal(payload);
       setRecord(saved.proposal);
+      setPasscode('');
+      setRemovePasscode(false);
+      if (mediaChanged) {
+        const result = await api.saveMedia(saved.proposal.id, media);
+        setMedia(result.media);
+        setMediaChanged(false);
+      }
       if (publish) {
         const result = saved.proposal.published ? saved : await api.setStatus(saved.proposal.id, 'published');
         setRecord(result.proposal);
@@ -96,7 +158,7 @@ function Editor({ proposal }) {
     else move(step + 1);
   }
 
-  const previewProposal = { ...form, recipientName: form.recipientName.trim() || 'Maya' };
+  const previewProposal = { ...form, media, recipientName: form.recipientName.trim() || 'Maya' };
 
   return (
     <div className="site-shell site-page">
@@ -107,6 +169,7 @@ function Editor({ proposal }) {
       {published ? (
         <div className="site-panel max-w-xl">
           <p className="mb-4 flex items-center gap-2"><Check size={19} /> Published for {published.recipientName}</p>
+          {published.opensAt && <p className="site-muted mb-4">Opening time <time dateTime={published.opensAt}>{formatLetterTime(published.opensAt)}</time></p>}
           <ShareProposal proposal={published} />
           <a className="text-button mt-4" href={proposalLink(published.slug)} target="_blank" rel="noreferrer">Open recipient page</a>
         </div>
@@ -121,12 +184,17 @@ function Editor({ proposal }) {
             <fieldset className="grid gap-4 min-w-0" disabled={saving}>
               {step === 0 && (
                 <>
+                  {!proposal && <label className="site-field">Template
+                    <select value={starter.id} onChange={selectTemplate}>
+                      {letterTemplates.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+                    </select>
+                  </label>}
                   <label className="site-field">To<input value={form.recipientName} onChange={field('recipientName')} required maxLength={80} placeholder="Maya" /></label>
                   <label className="site-field">From (optional)<input value={form.senderName} onChange={field('senderName')} maxLength={80} placeholder="Alex" /></label>
                   <label className="site-field">Start with a question
-                    <select value={templates.includes(form.question) ? form.question : ''} onChange={field('question')}>
+                    <select value={questionIdeas.includes(form.question) ? form.question : ''} onChange={field('question')}>
                       <option value="">Custom question</option>
-                      {templates.map((template) => <option key={template}>{template}</option>)}
+                      {questionIdeas.map((question) => <option key={question}>{question}</option>)}
                     </select>
                   </label>
                   <label className="site-field">Your question<input value={form.question} onChange={field('question')} required maxLength={250} /></label>
@@ -135,8 +203,26 @@ function Editor({ proposal }) {
               )}
               {step === 1 && (
                 <>
+                  <fieldset className="min-w-0">
+                    <legend className="font-semibold mb-2">Letter theme</legend>
+                    <div className="grid grid-cols-2 gap-2">
+                      {letterThemes.map((theme) => (
+                        <label key={theme.id} className="letter-theme theme-option" data-letter-theme={theme.id}>
+                          <input type="radio" name="letter-theme" value={theme.id} checked={form.theme === theme.id}
+                            onChange={selectTheme} />
+                          <span className="theme-swatch" aria-hidden="true" />
+                          {theme.label}
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <label className="site-field">Signature (optional)<input value={form.signature} onChange={field('signature')} maxLength={80} placeholder="Always, Alex" /></label>
                   <label className="site-field">Surprise note (optional)<textarea rows={4} value={form.followUp.note} onChange={followUp('note')} maxLength={5000} /></label>
                   <p className="text-sm site-muted">The note appears after the recipient replies Yes.</p>
+                  <StoryEditor media={media} load={ownerMedia} onChange={(update) => {
+                    setMedia(update);
+                    setMediaChanged(true);
+                  }} />
                   <details className="rounded-lg border border-[#e8d5c9] p-3" onInvalid={(event) => { event.currentTarget.open = true; }}>
                     <summary className="font-semibold cursor-pointer">Media and reply options</summary>
                     <div className="mt-4 grid gap-4">
@@ -170,12 +256,32 @@ function Editor({ proposal }) {
                 <>
                   <div>
                     <h2 className="font-semibold">Review and share</h2>
-                    <p className="site-muted mt-1 text-sm">Anyone with the published link can open the letter and respond.</p>
                   </div>
                   <label className="site-field">Custom link (optional)
                     <input value={form.slug} onChange={field('slug')} readOnly={Boolean(record?.publishedAt)}
                       pattern={record?.publishedAt ? undefined : '[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*'}
                       maxLength={64} minLength={3} placeholder="a-letter-for-maya" />
+                  </label>
+                  <label className="site-field">Passcode (optional)
+                    <input type="password" value={passcode} minLength={6} maxLength={72}
+                      autoComplete="new-password" disabled={removePasscode} onChange={(event) => setPasscode(event.target.value)}
+                      placeholder={record?.hasPasscode ? 'Enter a new passcode to change it' : 'At least six characters'} />
+                  </label>
+                  {record?.hasPasscode && <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={removePasscode} onChange={(event) => setRemovePasscode(event.target.checked)} />
+                    Remove existing passcode
+                  </label>}
+                  <label className="site-field">Opening time (optional)
+                    <input type="datetime-local" value={opening} onChange={(event) => setOpening(event.target.value)} />
+                  </label>
+                  <label className="site-field">Link expiry (optional)
+                    <input type="datetime-local" value={expiry} onChange={(event) => setExpiry(event.target.value)} />
+                  </label>
+                  <p className="site-muted text-sm">Times use your device’s time zone ({localTimeZone}). Leave the opening time blank to open immediately. Send any passcode separately from the link.</p>
+                  <label className="flex items-start gap-2 text-sm">
+                    <input className="mt-1" type="checkbox" checked={Boolean(form.notifyOnReply)}
+                      onChange={(event) => { const checked = event.target.checked; setForm((value) => ({ ...value, notifyOnReply: checked })); }} />
+                    Email me when this letter receives a reply
                   </label>
                 </>
               )}
@@ -193,7 +299,7 @@ function Editor({ proposal }) {
             </button>
             {previewOpen && (
               <>
-                <ProposalLetter key={previewKey} proposal={previewProposal} preview
+                <ProposalLetter key={previewKey} proposal={previewProposal} loadMedia={ownerMedia} preview
                   onReply={async (answer) => ({ answer, followUp: answer === 'yes' ? form.followUp : null })}
                   onPlan={async () => {}} />
                 <button type="button" className="text-button justify-self-start" onClick={() => setPreviewKey((key) => key + 1)}>Restart preview</button>
@@ -206,7 +312,7 @@ function Editor({ proposal }) {
   );
 }
 
-function EditProposal({ id }) {
+function EditProposal({ id, showPreview }) {
   const [result, setResult] = useState(null);
   useEffect(() => {
     let active = true;
@@ -217,10 +323,13 @@ function EditProposal({ id }) {
   }, [id]);
   if (!result) return <p className="page-status" role="status">Loading your proposal…</p>;
   if (result.error) return <div className="site-shell site-page"><p role="alert" className="site-error">{result.error}</p><Link className="text-button mt-4" to="/dashboard">Your proposals</Link></div>;
-  return <Editor proposal={result.proposal} />;
+  return <Editor proposal={result.proposal} showPreview={showPreview} />;
 }
 
 export default function ProposalBuilder() {
   const { id } = useParams();
-  return id ? <EditProposal key={id} id={id} /> : <Editor key="new" />;
+  const [params] = useSearchParams();
+  const template = getLetterTemplate(params.get('template'));
+  return id ? <EditProposal key={`${id}-${params.has('preview')}`} id={id} showPreview={params.has('preview')} />
+    : <Editor key={`new-${template.id}`} template={template} />;
 }

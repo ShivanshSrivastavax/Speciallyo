@@ -1,0 +1,59 @@
+name: Verify
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: speciallyo
+          POSTGRES_PASSWORD: local-ci-only
+          POSTGRES_DB: speciallyo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U speciallyo -d speciallyo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://speciallyo:local-ci-only@127.0.0.1:5432/speciallyo_test
+      TEST_DATABASE_URL: postgres://speciallyo:local-ci-only@127.0.0.1:5432/speciallyo_test
+      VITE_API_URL: https://api.example.test
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
+      - run: npm ci --prefix client
+      - run: npm ci --prefix server
+      - run: npm run lint --prefix client
+      - run: npm run build:release --prefix client
+      - run: npm run prisma:generate --prefix server
+      - run: npm run prisma:migrate --prefix server
+      - run: npm run build --prefix server
+      - run: npm test
+      - run: docker build --tag speciallyo-api:ci server
+      - name: Verify API container readiness
+        env:
+          CLIENT_URL: https://frontend.example.test
+          JWT_SECRET: disposable-ci-key-for-container-smoke-tests
+        run: |
+          container=$(docker run --detach --rm --network host -e DATABASE_URL -e CLIENT_URL -e JWT_SECRET speciallyo-api:ci)
+          trap 'docker stop "$container" >/dev/null 2>&1 || true' EXIT
+          curl --fail --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:5000/ready

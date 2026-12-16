@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import Navbar from './components/Navbar';
+import FloatingHearts from './components/FloatingHearts';
 import ProtectedRoute from './components/ProtectedRoute';
 import Home from './pages/Home';
 import { useAuthStore } from './store/authStore';
@@ -11,7 +12,9 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const ProposalBuilder = lazy(() => import('./pages/ProposalBuilder'));
 const PublicProposal = lazy(() => import('./pages/PublicProposal'));
 const ProposalResponses = lazy(() => import('./pages/ProposalResponses'));
+const Keepsake = lazy(() => import('./pages/Keepsake'));
 const Demo = lazy(() => import('./pages/Demo'));
+const TemplateGallery = lazy(() => import('./pages/TemplateGallery'));
 
 export default function App() {
   useEffect(() => {
@@ -24,11 +27,13 @@ export default function App() {
   return (
     <BrowserRouter>
       <Navbar />
-      <main className="flex-1">
+      <main className="relative flex-1">
+        <FloatingHearts />
         <Suspense fallback={<p className="page-status" role="status">Loading…</p>}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/demo" element={<Demo />} />
+            <Route path="/templates" element={<TemplateGallery />} />
             <Route path="/login" element={<AuthPage key="login" mode="login" />} />
             <Route path="/register" element={<AuthPage key="register" mode="register" />} />
             <Route path="/forgot-password" element={<AuthPage key="request" mode="request" />} />
@@ -40,6 +45,7 @@ export default function App() {
               <Route path="/create" element={<ProposalBuilder />} />
               <Route path="/edit/:id" element={<ProposalBuilder />} />
               <Route path="/responses/:id" element={<ProposalResponses />} />
+              <Route path="/keepsake/:id" element={<Keepsake />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

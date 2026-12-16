@@ -1,6 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, Heart, Mail, Music2 } from 'lucide-react';
+import { ArrowRight, Check, Mail, Music2 } from 'lucide-react';
 import ConfettiFx from './ConfettiFx';
+import LetterEnvelope from './LetterEnvelope';
+import StoryMedia from './StoryMedia';
+import CalendarDownload from './CalendarDownload';
+import { getLetterTheme } from '../proposals/presets';
+import { localDateInput, localTimeZone } from '../proposals/schedule';
 import './ProposalLetter.css';
 
 const activities = ['Coffee', 'Dinner', 'Movie', 'Picnic', 'A walk', 'Surprise me'];
@@ -24,11 +29,23 @@ function spotifyEmbed(value) {
 
 function LetterPlan({ followUp, onSave, onSkip, saving, error }) {
   const [plan, setPlan] = useState({ date: '', time: '', activity: '', location: '', choice: '' });
+  const [timeError, setTimeError] = useState('');
   const change = (field) => (event) => setPlan((value) => ({ ...value, [field]: event.target.value }));
   const choices = [followUp.option1, followUp.option2].filter(Boolean);
   const submit = (event) => {
     event.preventDefault();
-    onSave({ type: followUp.type, ...plan });
+    if (followUp.type === 'two_options') {
+      onSave({ type: followUp.type, choice: plan.choice });
+      return;
+    }
+    const local = `${plan.date}T${plan.time}`;
+    const date = new Date(local);
+    if (localDateInput(date) !== local) {
+      setTimeError('Choose a valid date and time in your time zone.');
+      return;
+    }
+    setTimeError('');
+    onSave({ type: followUp.type, ...plan, calendar: { timeZone: localTimeZone, startsAt: date.toISOString() } });
   };
 
   return (
@@ -54,6 +71,8 @@ function LetterPlan({ followUp, onSave, onSkip, saving, error }) {
           </div>
         )}
       </fieldset>
+      {followUp.type === 'date_plan' && <p className="site-muted text-sm mt-2">Time zone: {localTimeZone}</p>}
+      {timeError && <p className="letter-error" role="alert">{timeError}</p>}
       {error && <p className="letter-error" role="alert">{error}</p>}
       <div className="letter-actions">
         <button type="submit" className="site-button" disabled={saving}>{saving ? 'Saving…' : 'Send plan'}</button>
@@ -63,21 +82,24 @@ function LetterPlan({ followUp, onSave, onSkip, saving, error }) {
   );
 }
 
-export default function ProposalLetter({ proposal, onReply, onPlan, preview = false }) {
+export default function ProposalLetter({ proposal, onReply, onPlan, loadMedia, preview = false }) {
   const [scene, setScene] = useState('envelope');
   const [reply, setReply] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [failedAnswer, setFailedAnswer] = useState(null);
   const [planSaved, setPlanSaved] = useState(false);
+  const [calendarPlan, setCalendarPlan] = useState(null);
   const [playing, setPlaying] = useState(false);
   const [attempts, setAttempts] = useState(0);
+  const [momentIndex, setMomentIndex] = useState(0);
+  const [listen, setListen] = useState(false);
   const title = useRef(null);
   const pending = useRef(false);
 
   useEffect(() => {
     if (scene !== 'envelope') title.current?.focus({ preventScroll: preview });
-  }, [scene, preview]);
+  }, [scene, preview, momentIndex]);
 
   const sendReply = async (answer) => {
     if (pending.current) return;
@@ -104,7 +126,8 @@ export default function ProposalLetter({ proposal, onReply, onPlan, preview = fa
     setSaving(true);
     setError('');
     try {
-      await onPlan(plan);
+      const result = await onPlan(plan);
+      setCalendarPlan(result?.calendar ?? null);
       setPlanSaved(true);
       setScene('complete');
     } catch (error) {
@@ -115,7 +138,8 @@ export default function ProposalLetter({ proposal, onReply, onPlan, preview = fa
     }
   };
 
-  const { recipientName, senderName, intro, question, icon, buttonAnimation } = proposal;
+  const { recipientName, senderName, intro, signature, question, icon, buttonAnimation } = proposal;
+  const theme = getLetterTheme(proposal.theme);
   const visual = mediaUrl(proposal.gifUrl || proposal.photos?.[0]?.url);
   const song = spotifyEmbed(proposal.spotifyUrl);
   const followUp = reply?.followUp;
@@ -125,25 +149,51 @@ export default function ProposalLetter({ proposal, onReply, onPlan, preview = fa
   const moveButton = () => { if (canAnimate()) setAttempts((count) => count + 1); };
   const isFinished = scene === 'reply' || scene === 'complete';
   const hasPlanOptions = followUp?.type === 'date_plan' || (followUp?.type === 'two_options' && !!followUp.option1 && !!followUp.option2);
+  const memories = (proposal.media || []).filter(({ kind }) => kind === 'photo');
+  const voice = proposal.media?.find(({ kind }) => kind === 'voice');
+  if (voice) memories.push(voice);
+  const moment = memories[momentIndex];
+  const afterIntro = memories.length ? 'story' : 'question';
 
   return (
-    <div className={`letter-experience${preview ? ' letter-experience-preview' : ''}`}>
+    <div className={`letter-experience${preview ? ' letter-experience-preview' : ''}`} data-letter-theme={theme.id}>
       <article className="letter-paper" data-scene={scene}>
         <div className="letter-corner letter-corner-top" aria-hidden="true" />
         <div className="letter-corner letter-corner-bottom" aria-hidden="true" />
         {scene === 'envelope' && (
           <>
-            <div className="letter-envelope" aria-hidden="true"><span><Heart fill="currentColor" size={22} /></span></div>
+            <LetterEnvelope theme={theme.id} />
             <h1 className="letter-title">A letter for {recipientName}</h1>
             {senderName && <p className="letter-byline">With love, {senderName}</p>}
-            <button className="site-button" onClick={() => setScene(intro ? 'intro' : 'question')}><Mail size={18} /> Open letter</button>
+            <button className="site-button" onClick={() => setScene(intro ? 'intro' : afterIntro)}><Mail size={18} /> Open letter</button>
           </>
         )}
         {scene === 'intro' && (
           <>
             <h1 className="letter-title" tabIndex={-1} ref={title}>Dear {recipientName},</h1>
             <p className="letter-message">{intro}</p>
-            <button className="site-button" onClick={() => setScene('question')}>Continue <ArrowRight size={18} /></button>
+            {signature && <p className="letter-signature">{signature}</p>}
+            <button className="site-button" onClick={() => setScene(afterIntro)}>Continue <ArrowRight size={18} /></button>
+          </>
+        )}
+        {scene === 'story' && (
+          <>
+            <h1 className="letter-title" tabIndex={-1} ref={title}>
+              {moment?.kind === 'voice' ? 'A voice note for you' : `Memory ${momentIndex + 1}`}
+            </h1>
+            {moment?.kind === 'photo' && <>
+              <StoryMedia key={moment.id || moment.key} item={moment} load={loadMedia} />
+              {moment.date && <time dateTime={moment.date} className="text-sm block mt-3">{moment.date}</time>}
+            </>}
+            {moment?.kind === 'voice' && (listen
+              ? <StoryMedia key={moment.id || moment.key} item={moment} load={loadMedia} />
+              : <button className="site-button site-button-light" onClick={() => setListen(true)}>Load voice note</button>)}
+            {moment && <p className="letter-message">{moment.text}</p>}
+            <div className="letter-actions">
+              {momentIndex > 0 && <button className="site-button site-button-light" onClick={() => setMomentIndex(momentIndex - 1)}>Previous</button>}
+              {momentIndex < memories.length - 1 && <button className="site-button" onClick={() => setMomentIndex(momentIndex + 1)}>Next memory</button>}
+              <button className={`site-button${momentIndex < memories.length - 1 ? ' site-button-light' : ''}`} onClick={() => setScene('question')}>Go to the question</button>
+            </div>
           </>
         )}
         {scene === 'question' && (
@@ -151,6 +201,7 @@ export default function ProposalLetter({ proposal, onReply, onPlan, preview = fa
             {visual ? <img className="letter-photo" src={visual} alt="" loading="lazy" onError={(event) => { event.currentTarget.hidden = true; }} />
               : <div className="letter-emblem" aria-hidden="true">{icon || '♡'}</div>}
             <h1 className="letter-title" tabIndex={-1} ref={title}>{question}</h1>
+            {!intro && signature && <p className="letter-signature">{signature}</p>}
             <div className="letter-actions" aria-busy={saving}>
               <button type="button" className="site-button" data-grow={buttonAnimation === 'grow' && attempts > 0} onClick={() => sendReply('yes')} disabled={saving || failedAnswer === 'not_now'}>Yes</button>
               <button type="button" className="site-button site-button-light" onClick={() => sendReply('not_now')} disabled={saving || failedAnswer === 'yes'}>Not now</button>
@@ -174,6 +225,7 @@ export default function ProposalLetter({ proposal, onReply, onPlan, preview = fa
             <h1 className="letter-title" tabIndex={-1} ref={title}>{planSaved ? 'Plan sent' : preview ? 'Preview reply' : 'Reply sent'}</h1>
             <p className="letter-status" role="status">{preview ? 'This is what your recipient will see.' : planSaved ? 'Your reply and date plan have been saved.' : 'Your reply has been saved.'}</p>
             {accepted && followUp?.note && <p className="letter-message letter-note">{followUp.note}</p>}
+            {!preview && calendarPlan && <CalendarDownload plan={calendarPlan} />}
             {accepted && scene === 'reply' && hasPlanOptions &&
               <LetterPlan followUp={followUp} onSave={sendPlan} onSkip={() => setScene('complete')} saving={saving} error={error} />}
           </>

@@ -1,28 +1,98 @@
+.letter-theme, .letter-experience {
+  --letter-glow: #fff1f2;
+  --letter-backdrop: #fce7f3;
+  --letter-paper: #ffffff;
+  --letter-border: #fecdd3;
+  --letter-muted: #6b3548;
+  --letter-tint: #fff1f2;
+  --letter-envelope: #f9a8d4;
+  --letter-fold: #fbcfe8;
+  --letter-flap: #ffe4e6;
+  --letter-seal: #be123c;
+  --letter-shadow: #9f1239;
+  --letter-hover: #9f1239;
+  --letter-display: var(--site-serif);
+}
+
+[data-letter-theme="garden"] {
+  --letter-glow: #f8f2d6;
+  --letter-backdrop: #e0eadc;
+  --letter-paper: #fcfff6;
+  --letter-border: #aebfa7;
+  --letter-muted: #3c5748;
+  --letter-tint: #e1eadc;
+  --letter-envelope: #a1b69c;
+  --letter-fold: #bbcdb5;
+  --letter-flap: #d8e5ce;
+  --letter-seal: #325b45;
+  --letter-shadow: #31513e;
+  --letter-hover: #254735;
+  --letter-display: Georgia, serif;
+  --site-ink: #243e30;
+  --site-rose: #325b45;
+}
+
+[data-letter-theme="golden"] {
+  --letter-glow: #fff4d7;
+  --letter-backdrop: #f3e1bf;
+  --letter-paper: #fffcf0;
+  --letter-border: #dfc293;
+  --letter-muted: #674a2a;
+  --letter-tint: #faecd1;
+  --letter-envelope: #e4b773;
+  --letter-fold: #f2cca0;
+  --letter-flap: #ffe1ac;
+  --letter-seal: #86441f;
+  --letter-shadow: #7d4627;
+  --letter-hover: #683213;
+  --letter-display: 'Outfit', system-ui, sans-serif;
+  --site-ink: #452d1c;
+  --site-rose: #86441f;
+}
+
+[data-letter-theme="midnight"] {
+  --letter-glow: #637991;
+  --letter-backdrop: #26384f;
+  --letter-paper: #f2f6fc;
+  --letter-border: #a8b8cb;
+  --letter-muted: #40546d;
+  --letter-tint: #e0e9f3;
+  --letter-envelope: #8a9cb7;
+  --letter-fold: #aebfd4;
+  --letter-flap: #c9d8e9;
+  --letter-seal: #324b6d;
+  --letter-shadow: #172635;
+  --letter-hover: #233853;
+  --site-ink: #253954;
+  --site-rose: #324b6d;
+}
+
 .letter-experience {
   display: grid;
   place-items: center;
   min-height: 100svh;
   padding: clamp(1.2rem, 6vw, 5rem) 1rem;
-  background: radial-gradient(ellipse at 50% 15%, #fff4df, transparent 65%), #f3e3d8;
+  background: radial-gradient(ellipse at 50% 15%, var(--letter-glow), transparent 65%), var(--letter-backdrop);
+  color: var(--site-ink);
 }
 .letter-experience-preview { min-height: 0; padding: 1.1rem 0.65rem; border-radius: 1.1rem; }
 .letter-paper {
   position: relative;
   width: min(100%, 38rem);
   padding: clamp(2.35rem, 7vw, 4.75rem) clamp(1.15rem, 7vw, 4.75rem);
-  border: 1px solid #dfc8b6;
-  background: #fffaf0;
+  border: 1px solid var(--letter-border);
+  background: var(--letter-paper);
   border-radius: 0.35rem;
   text-align: center;
-  box-shadow: 0 25px 55px -32px #79364e80, inset 0 0 40px #a96d430a;
+  box-shadow: 0 25px 55px -32px var(--letter-shadow), inset 0 0 40px #a96d430a;
   overflow-wrap: anywhere;
 }
-.letter-corner { position: absolute; width: 1.45rem; height: 1.45rem; pointer-events: none; color: #b58c72; }
+.letter-corner { position: absolute; width: 1.45rem; height: 1.45rem; pointer-events: none; color: var(--letter-border); }
 .letter-corner-top { inset: 0.75rem auto auto 0.75rem; border-block-start: 1px solid; border-inline-start: 1px solid; }
 .letter-corner-bottom { inset: auto 0.75rem 0.75rem auto; border-block-end: 1px solid; border-inline-end: 1px solid; }
 .letter-title {
   margin: 0 0 1rem;
-  font-family: var(--site-serif);
+  font-family: var(--letter-display);
   font-size: clamp(2rem, 6vw, 4.3rem);
   line-height: 1.04;
   font-weight: 600;
@@ -31,7 +101,7 @@
 }
 .letter-experience-preview .letter-title { font-size: clamp(1.65rem, 4vw, 2.7rem); }
 .letter-title:focus { outline: none; }
-.letter-byline { margin: 0 0 1.65rem; color: #75514e; font-style: italic; }
+.letter-byline { margin: 0 0 1.65rem; color: var(--letter-muted); font-style: italic; }
 .letter-envelope {
   isolation: isolate;
   position: relative;
@@ -39,15 +109,15 @@
   width: min(72%, 15.5rem);
   aspect-ratio: 1.55;
   border-radius: 0.2rem;
-  background: #e4b2a0;
-  box-shadow: 0 12px 24px -14px #6c243b70;
+  background: var(--letter-envelope);
+  box-shadow: 0 12px 24px -14px var(--letter-shadow);
   display: grid;
   place-items: center;
   animation: letter-arrival 480ms ease-out both;
 }
 .letter-envelope::before, .letter-envelope::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
-.letter-envelope::before { background: #eecabd; clip-path: polygon(0 100%, 50% 36%, 100% 100%); }
-.letter-envelope::after { background: #f5d6c7; clip-path: polygon(0 0, 100% 0, 50% 62%); }
+.letter-envelope::before { background: var(--letter-fold); clip-path: polygon(0 100%, 50% 36%, 100% 100%); }
+.letter-envelope::after { background: var(--letter-flap); clip-path: polygon(0 0, 100% 0, 50% 62%); }
 .letter-envelope span {
   z-index: 1;
   display: grid;
@@ -55,28 +125,29 @@
   width: 2.75rem;
   height: 2.75rem;
   border-radius: 50%;
-  background: #8f2945;
-  color: #ffe4d2;
-  box-shadow: inset 0 0 0 3px #a85165, 0 2px 5px #6c243b50;
+  background: var(--letter-seal);
+  color: var(--letter-paper);
+  box-shadow: inset 0 0 0 3px #ffffff35, 0 2px 5px var(--letter-shadow);
 }
 .letter-message {
   margin: 1.2rem auto 1.8rem;
-  color: #644441;
+  color: var(--letter-muted);
   max-width: 33ch;
   white-space: pre-wrap;
-  font-family: var(--site-serif);
+  font-family: var(--letter-display);
   font-size: clamp(1.13rem, 3vw, 1.4rem);
   line-height: 1.6;
 }
-.letter-note { border-block: 1px solid #e4cec0; padding-block: 0.9rem; }
+.letter-signature { margin: 0.65rem auto 1.45rem; color: var(--letter-muted); font: italic 1.25rem/1.5 Georgia, serif; }
+.letter-note { border-block: 1px solid var(--letter-border); padding-block: 0.9rem; }
 .letter-emblem, .letter-confirm-mark {
   display: grid; place-items: center; width: 3.5rem; height: 3.5rem; margin: 0 auto 1.15rem;
-  background: #f6e4dc; color: var(--site-rose); border-radius: 50%; font-size: 1.55rem;
+  background: var(--letter-tint); color: var(--site-rose); border-radius: 50%; font-size: 1.55rem;
 }
 .letter-photo { width: min(100%, 13rem); aspect-ratio: 4 / 3; object-fit: cover; margin: 0 auto 1.2rem; border-radius: 0.5rem; }
 .letter-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.65rem; margin-top: 1.45rem; }
 .letter-actions [data-grow="true"] { scale: 1.08; }
-.letter-status { color: #6c4a47; margin-top: 0.75rem; }
+.letter-status { color: var(--letter-muted); margin-top: 0.75rem; }
 .letter-error { color: #8a1734; background: #fae2e5; border-radius: 0.5rem; font-size: 0.94rem; margin-top: 0.95rem; padding: 0.7rem; }
 .letter-play-area { position: relative; display: flex; justify-content: center; min-height: 2.75rem; margin: 0.9rem auto 0; max-width: 18rem; }
 .letter-play-button { cursor: pointer; padding: 0.5rem; border: 0; color: var(--site-rose); background: transparent; font-size: 0.85rem; }
@@ -96,6 +167,39 @@
 .letter-plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); gap: 0.65rem; }
 .letter-choice { display: flex; align-items: start; gap: 0.6rem; margin-bottom: 0.55rem; padding: 0.65rem; border: 1px solid #ddc3b6; border-radius: 0.5rem; }
 .letter-choice input { margin-top: 0.25rem; accent-color: var(--site-rose); }
+.letter-experience .site-button:hover { background: var(--letter-hover); }
+.letter-experience .site-button-light { border-color: var(--letter-border); }
+.letter-experience .site-button-light:hover { background: var(--letter-tint); }
+
+.template-art {
+  display: grid;
+  place-items: center;
+  min-height: 8.75rem;
+  border-radius: 0.6rem;
+  background: radial-gradient(ellipse at 50% 10%, var(--letter-glow), transparent 75%), var(--letter-backdrop);
+}
+.template-art .letter-envelope { width: 8.75rem; margin: 0; }
+.theme-option {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--letter-border);
+  border-radius: 0.5rem;
+  color: var(--site-ink);
+  background: var(--letter-paper);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.theme-option:has(input:checked) { border-color: var(--site-rose); }
+.theme-option input { accent-color: var(--site-rose); }
+.theme-swatch {
+  flex: 0 0 0.9rem;
+  height: 0.9rem;
+  border-radius: 50%;
+  background: var(--letter-seal);
+}
 
 @keyframes letter-arrival { from { opacity: 0; transform: translateY(8px) rotate(-3deg); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) {

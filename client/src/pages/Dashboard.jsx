@@ -5,6 +5,7 @@ import ReplySummary from '../components/ReplySummary';
 import ShareProposal from '../components/ShareProposal';
 import { api, apiError } from '../services/api';
 import { proposalLink } from '../services/proposalLink';
+import { formatLetterTime } from '../proposals/schedule';
 
 export default function Dashboard() {
   const [proposals, setProposals] = useState(null);
@@ -65,8 +66,13 @@ export default function Dashboard() {
                 <span className="rounded-full border border-[#e8d5c9] px-3 py-1 text-xs font-semibold">{status}</span>
                 <h2 className="mt-3 text-2xl font-semibold wrap-anywhere">For {proposal.recipientName}</h2>
                 <p className="site-muted mt-1 wrap-anywhere">{proposal.question}</p>
+                {proposal.opensAt && <p className="site-muted mt-2 text-sm">
+                  Opening time <time dateTime={proposal.opensAt}>{formatLetterTime(proposal.opensAt)}</time>
+                </p>}
                 <div className="flex flex-wrap gap-x-4 gap-y-2 mt-4 text-sm items-center">
                   <Link className="text-button" to={`/edit/${proposal.id}`}>Edit</Link>
+                  <Link className="text-button" to={`/edit/${proposal.id}?preview=1`}>Preview letter</Link>
+                  <Link className="text-button" to={`/keepsake/${proposal.id}`}>Print keepsake</Link>
                   {proposal.published && <>
                     <a className="text-button" href={proposalLink(proposal.slug)} target="_blank" rel="noreferrer">Open letter <ArrowUpRight size={14} /></a>
                     <button type="button" className="text-button" aria-expanded={shareId === proposal.id} onClick={() => setShareId(shareId === proposal.id ? null : proposal.id)}>Share</button>

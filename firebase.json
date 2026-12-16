@@ -1,10 +1,17 @@
 {
   "hosting": {
     "public": "client/dist",
+    "predeploy": ["npm --prefix client run build:release"],
     "ignore": [
       "firebase.json",
       "**/.*",
       "**/node_modules/**"
+    ],
+    "headers": [
+      {
+        "source": "/{p,propose}/**",
+        "headers": [{ "key": "X-Robots-Tag", "value": "noindex, noarchive" }]
+      }
     ],
     "rewrites": [
       {

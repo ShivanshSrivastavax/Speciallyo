@@ -1,5 +1,7 @@
 # Speciallyo improvement plan
 
+See the [feature roadmap](FEATURE_ROADMAP.md) for the planned releases after the production foundation.
+
 ## Release goal
 
 A first-time creator can write, preview, publish, and share a proposal from a phone in under two minutes after signing in. A recipient can open the link without an account, send a reply, and see confirmation after Speciallyo saves it. The creator can see the reply and any date plan in the dashboard.

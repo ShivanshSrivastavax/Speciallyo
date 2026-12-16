@@ -27,6 +27,8 @@ model Proposal {
   recipientName   String
   senderName      String?
   intro           String?
+  signature       String?
+  theme           String             @default("rose")
   question        String
   icon            String?
   gifUrl          String?
@@ -37,10 +39,15 @@ model Proposal {
   published       Boolean            @default(false)
   publishedAt     DateTime?
   archivedAt      DateTime?
+  opensAt         DateTime?
+  expiresAt       DateTime?
+  passcodeHash    String?
+  notifyOnReply   Boolean            @default(false)
   createdAt       DateTime           @default(now())
   updatedAt       DateTime           @updatedAt
   user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   photos          Photo[]
+  media           LetterMedia[]
   responses       ProposalResponse[]
   visitors        Visitor[]
 
@@ -58,6 +65,20 @@ model Photo {
   @@index([proposalId])
 }
 
+model LetterMedia {
+  id         String   @id @default(uuid())
+  proposalId String
+  kind       String
+  position   Int
+  text       String
+  date       String?
+  mimeType   String
+  bytes      Bytes
+  proposal   Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+
+  @@index([proposalId, position])
+}
+
 model ProposalResponse {
   id            String   @id @default(uuid())
   proposalId    String
@@ -69,11 +90,24 @@ model ProposalResponse {
   planActivity  String?
   planLocation  String?
   planChoice    String?
+  planTimeZone  String?
+  planStartsAt  DateTime?
+  notification  ReplyNotification?
   createdAt     DateTime @default(now())
   proposal      Proposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
 
   @@unique([proposalId, submissionKey])
   @@index([proposalId])
+}
+
+model ReplyNotification {
+  responseId   String           @id
+  createdAt    DateTime         @default(now())
+  tryAfter     DateTime         @default(now())
+  finishedAt   DateTime?
+  response     ProposalResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+
+  @@index([finishedAt, tryAfter])
 }
 
 model Visitor {
