@@ -234,9 +234,9 @@ function Editor({ proposal, template, showPreview = false }) {
                       </select></label>
                       <label className="site-field">Image or GIF URL<input type="url" value={form.gifUrl} onChange={field('gifUrl')} placeholder="https://" /></label>
                       <label className="site-field">Spotify link<input type="url" value={form.spotifyUrl} onChange={field('spotifyUrl')} placeholder="https://open.spotify.com/…" /></label>
-                      <label className="site-field">Playful heart<select value={form.buttonAnimation || 'none'} onChange={field('buttonAnimation')}>
-                        <option value="none">None</option><option value="evader">Dodge</option><option value="shrink">Shrink</option>
-                        <option value="grow">Grow the Yes button</option><option value="teleport">Jump</option>
+                      <label className="site-field">No button evasion mode<select value={form.buttonAnimation || 'none'} onChange={field('buttonAnimation')}>
+                        <option value="none">None</option><option value="evader">Full-Screen Runaway</option><option value="shrink">Shrinking No</option>
+                        <option value="grow">Growing Yes</option><option value="teleport">Screen Teleportation</option>
                       </select></label>
                       <label className="site-field">After a Yes<select value={form.followUp.type} onChange={followUp('type')}>
                         <option value="letter_only">Show confirmation</option><option value="date_plan">Offer a date planner</option><option value="two_options">Offer two choices</option>

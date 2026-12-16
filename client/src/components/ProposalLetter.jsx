@@ -92,6 +92,7 @@ export default function ProposalLetter({ proposal, onReply, onPlan, loadMedia, p
   const [calendarPlan, setCalendarPlan] = useState(null);
   const [playing, setPlaying] = useState(false);
   const [attempts, setAttempts] = useState(0);
+  const [noPosition, setNoPosition] = useState(null);
   const [momentIndex, setMomentIndex] = useState(0);
   const [listen, setListen] = useState(false);
   const title = useRef(null);
@@ -146,7 +147,21 @@ export default function ProposalLetter({ proposal, onReply, onPlan, loadMedia, p
   const accepted = reply?.answer === 'yes';
   const playful = buttonAnimation && buttonAnimation !== 'none';
   const canAnimate = () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const moveButton = () => { if (canAnimate()) setAttempts((count) => count + 1); };
+  function moveNo(event) {
+    if (!canAnimate()) return;
+    setAttempts((count) => count + 1);
+    if (buttonAnimation === 'evader' || buttonAnimation === 'teleport') {
+      const { width, height } = event.currentTarget.getBoundingClientRect();
+      const right = Math.max(12, window.innerWidth - width - 12);
+      const bottom = Math.max(12, window.innerHeight - height - 12);
+      if (buttonAnimation === 'teleport') {
+        const corner = ((noPosition?.corner ?? 0) + 1 + Math.floor(Math.random() * 3)) % 4;
+        setNoPosition({ corner, left: corner % 2 ? right : 12, top: corner >= 2 ? bottom : 12 });
+      } else {
+        setNoPosition({ left: 12 + Math.random() * (right - 12), top: 12 + Math.random() * (bottom - 12) });
+      }
+    }
+  }
   const isFinished = scene === 'reply' || scene === 'complete';
   const hasPlanOptions = followUp?.type === 'date_plan' || (followUp?.type === 'two_options' && !!followUp.option1 && !!followUp.option2);
   const memories = (proposal.media || []).filter(({ kind }) => kind === 'photo');
@@ -203,15 +218,23 @@ export default function ProposalLetter({ proposal, onReply, onPlan, loadMedia, p
             <h1 className="letter-title" tabIndex={-1} ref={title}>{question}</h1>
             {!intro && signature && <p className="letter-signature">{signature}</p>}
             <div className="letter-actions" aria-busy={saving}>
-              <button type="button" className="site-button" data-grow={buttonAnimation === 'grow' && attempts > 0} onClick={() => sendReply('yes')} disabled={saving || failedAnswer === 'not_now'}>Yes</button>
+              <button type="button" className="site-button letter-yes"
+                style={{ '--yes-scale': buttonAnimation === 'grow' ? Math.min(1.24, 1 + attempts * 0.06) : 1 }}
+                onClick={() => sendReply('yes')} disabled={saving || failedAnswer === 'not_now'}>Yes</button>
               <button type="button" className="site-button site-button-light" onClick={() => sendReply('not_now')} disabled={saving || failedAnswer === 'yes'}>Not now</button>
             </div>
             {saving && <p className="letter-status" role="status">Saving your reply…</p>}
             {error && <div className="letter-error" role="alert">{error} <button type="button" className="text-button" onClick={() => sendReply(failedAnswer)} disabled={saving}>Retry</button></div>}
             {playful && (
-              <div className="letter-play-area" data-animation={buttonAnimation} data-position={attempts % 4}
-                style={{ '--toy-scale': Math.max(0.65, 1 - attempts * 0.07) }}>
-                <button type="button" className="letter-play-button" onPointerEnter={(event) => { if (event.pointerType === 'mouse' && buttonAnimation === 'evader') moveButton(); }} onClick={moveButton}>Catch the heart <span aria-hidden="true">♡</span></button>
+              <div className="letter-play-area">
+                <button type="button" className="letter-play-button" data-animation={buttonAnimation}
+                  data-moving={Boolean(noPosition)} aria-label="Playful No"
+                  style={{ '--no-left': `${noPosition?.left ?? 0}px`, '--no-top': `${noPosition?.top ?? 0}px`,
+                    '--no-scale': buttonAnimation === 'shrink' ? Math.max(0.35, 1 - attempts * 0.12) : 1 }}
+                  onPointerEnter={(event) => { if (event.pointerType === 'mouse') moveNo(event); }}
+                  onClick={(event) => { if (event.detail === 0 || event.pointerType !== 'mouse') moveNo(event); }}>
+                  No
+                </button>
               </div>
             )}
             {song && (playing ? <iframe className="letter-spotify" src={song} title="Spotify player" allow="encrypted-media" loading="lazy" /> :
