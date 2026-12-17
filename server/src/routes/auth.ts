@@ -47,7 +47,6 @@ router.post("/register", async (req, res) => {
 });
 
 const dummyHash = bcrypt.hashSync("Invalid credentials", 12);
-
 router.post("/login", async (req, res) => {
   const input = login.safeParse(req.body);
   if (!input.success) return res.status(400).json({ error: input.error.issues[0].message });
@@ -59,7 +58,7 @@ router.post("/login", async (req, res) => {
   if (account && isBcrypt && matches) return res.json(session(account));
 
   if (account && config.allowLegacyPasswordUpgrade && /^[a-f0-9]{64}$/.test(storedHash)
-      && !bcrypt.truncates(password)) {
+    && !bcrypt.truncates(password)) {
     const candidate = hashToken(password + "_speciallyo_salt");
     if (timingSafeEqual(Buffer.from(candidate), Buffer.from(storedHash))) {
       const upgraded = await prisma.user.updateMany({
