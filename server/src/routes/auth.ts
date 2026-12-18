@@ -46,6 +46,7 @@ router.post("/register", async (req, res) => {
   }
 });
 
+
 const dummyHash = bcrypt.hashSync("Invalid credentials", 12);
 router.post("/login", async (req, res) => {
   const input = login.safeParse(req.body);
