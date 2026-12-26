@@ -75,7 +75,6 @@ router.post("/request-reset", async (req, res) => {
   if (!config.resetEmailApiKey || !config.resetEmailFrom) {
     return res.status(503).json({ error: "Password reset email is temporarily unavailable." });
   }
-
   const token = randomBytes(32).toString("hex");
   const updated = await prisma.user.updateMany({
     where: { email: input.data.email },
