@@ -45,6 +45,7 @@ router.post("/register", async (req, res) => {
     throw error;
   }
 });
+
 const dummyHash = bcrypt.hashSync("Invalid credentials", 12);
 router.post("/login", async (req, res) => {
   const input = login.safeParse(req.body);
@@ -69,6 +70,7 @@ router.post("/login", async (req, res) => {
   }
   return res.status(401).json({ error: "Invalid email or password. You can request a password reset." });
 });
+
 router.post("/request-reset", async (req, res) => {
   const input = resetRequest.safeParse(req.body);
   if (!input.success) return res.status(400).json({ error: "Enter a valid email address." });
