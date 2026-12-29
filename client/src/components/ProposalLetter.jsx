@@ -87,7 +87,6 @@ export default function ProposalLetter({ proposal, onReply, onPlan, loadMedia, p
   const [reply, setReply] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [failedAnswer, setFailedAnswer] = useState(null);
   const [planSaved, setPlanSaved] = useState(false);
   const [calendarPlan, setCalendarPlan] = useState(null);
   const [playing, setPlaying] = useState(false);
@@ -102,18 +101,16 @@ export default function ProposalLetter({ proposal, onReply, onPlan, loadMedia, p
     if (scene !== 'envelope') title.current?.focus({ preventScroll: preview });
   }, [scene, preview, momentIndex]);
 
-  const sendReply = async (answer) => {
+  const sendReply = async () => {
     if (pending.current) return;
     pending.current = true;
     setSaving(true);
     setError('');
     try {
-      const result = await onReply(answer);
+      const result = await onReply('yes');
       setReply(result);
-      setFailedAnswer(null);
       setScene('reply');
     } catch (error) {
-      setFailedAnswer(answer);
       setError(error.message || 'Your reply could not be saved. Try again.');
     } finally {
       pending.current = false;
@@ -220,11 +217,10 @@ export default function ProposalLetter({ proposal, onReply, onPlan, loadMedia, p
             <div className="letter-actions" aria-busy={saving}>
               <button type="button" className="site-button letter-yes"
                 style={{ '--yes-scale': buttonAnimation === 'grow' ? Math.min(1.24, 1 + attempts * 0.06) : 1 }}
-                onClick={() => sendReply('yes')} disabled={saving || failedAnswer === 'not_now'}>Yes</button>
-              <button type="button" className="site-button site-button-light" onClick={() => sendReply('not_now')} disabled={saving || failedAnswer === 'yes'}>Not now</button>
+                onClick={sendReply} disabled={saving}>Yes</button>
             </div>
             {saving && <p className="letter-status" role="status">Saving your reply…</p>}
-            {error && <div className="letter-error" role="alert">{error} <button type="button" className="text-button" onClick={() => sendReply(failedAnswer)} disabled={saving}>Retry</button></div>}
+            {error && <div className="letter-error" role="alert">{error} <button type="button" className="text-button" onClick={sendReply} disabled={saving}>Retry</button></div>}
             {playful && (
               <div className="letter-play-area">
                 <button type="button" className="letter-play-button" data-animation={buttonAnimation}

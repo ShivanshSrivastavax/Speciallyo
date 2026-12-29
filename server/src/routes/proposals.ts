@@ -25,7 +25,7 @@ const proposalFields = z.object({
   senderName: z.string().trim().max(80).nullable().optional(),
   intro: z.string().trim().max(1000).nullable().optional(),
   signature: z.string().trim().max(80).nullable().optional(),
-  theme: z.enum(["rose", "garden", "golden", "midnight"]).optional(),
+  theme: z.enum(["rose", "garden", "golden", "midnight", "cherry-blossom", "red-velvet", "lavender-dream"]).optional(),
   opensAt: optionalInstant,
   expiresAt: optionalInstant,
   notifyOnReply: z.boolean().optional(),

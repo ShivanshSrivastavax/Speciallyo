@@ -5,7 +5,8 @@ const replyDate = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', time
 
 export default function ReplySummary({ reply }) {
   if (!reply) return <p className="text-sm site-muted">Waiting for a reply</p>;
-  const answer = reply.answer === 'yes' ? 'Yes' : reply.answer === 'not_now' ? 'Not now' : reply.response;
+  const earlierReply = reply.answer === 'not_now' || /^not now$/i.test(reply.response?.trim());
+  const answer = reply.answer === 'yes' ? 'Yes' : earlierReply ? 'Earlier reply' : reply.response;
   const plan = reply.planChoice || [reply.planDate, reply.planTime, reply.planActivity, reply.planLocation].filter(Boolean).join(' · ');
 
   return (

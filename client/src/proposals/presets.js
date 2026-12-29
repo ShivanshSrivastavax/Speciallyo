@@ -3,6 +3,9 @@ export const letterThemes = [
   { id: 'garden', label: 'Garden' },
   { id: 'golden', label: 'Golden Hour' },
   { id: 'midnight', label: 'Midnight' },
+  { id: 'cherry-blossom', label: 'Cherry Blossom' },
+  { id: 'red-velvet', label: 'Red Velvet' },
+  { id: 'lavender-dream', label: 'Lavender Dream' },
 ];
 
 export const letterTemplates = [
@@ -42,6 +45,51 @@ export const letterTemplates = [
     intro: 'When I picture the years ahead, you’re in all the parts I look forward to. There’s something I’ve been waiting to ask you.',
     theme: 'midnight',
     followUpType: 'letter_only',
+  },
+  {
+    id: 'be-my-valentine',
+    name: 'Be My Valentine',
+    description: 'A playful Valentine’s note with a question worth opening.',
+    question: 'Will you be my Valentine?',
+    intro: 'I’d pick a quiet evening with you over a table at the fanciest restaurant. Though I wouldn’t say no to sharing dessert.',
+    theme: 'red-velvet',
+    followUpType: 'letter_only',
+  },
+  {
+    id: 'coffee-for-two',
+    name: 'Coffee for Two',
+    description: 'Keep the invitation casual and let them suggest a day.',
+    question: 'Can I take you out for coffee?',
+    intro: 'I passed a little café with two seats by the window and thought of you. I’d love to try it together.',
+    theme: 'cherry-blossom',
+    followUpType: 'date_plan',
+  },
+  {
+    id: 'make-it-official',
+    name: 'Make It Official',
+    description: 'Tell them how you feel and ask to take the next step together.',
+    question: 'Want to make it official?',
+    intro: 'Somewhere between our first date and our last late-night conversation, I stopped wondering whether I wanted to do this again. Now I just look forward to seeing you.',
+    theme: 'red-velvet',
+    followUpType: 'letter_only',
+  },
+  {
+    id: 'across-the-miles',
+    name: 'Across the Miles',
+    description: 'Send a little closeness and make a plan for a video-call date.',
+    question: 'Will you go on a virtual date with me?',
+    intro: 'I still catch myself saving little stories to tell you in person. Until then, I’d love a night where we put our phones on a stand, make dinner, and eat together from wherever we are.',
+    theme: 'lavender-dream',
+    followUpType: 'date_plan',
+  },
+  {
+    id: 'another-year-of-us',
+    name: 'Another Year of Us',
+    description: 'Celebrate an anniversary with a favorite memory and a plan to make another.',
+    question: 'Will you go on an anniversary date with me?',
+    intro: 'My favorite moments this year were the ordinary ones: the walks that ran long and the dinners we nearly burned because we were talking. I’d love to celebrate us.',
+    theme: 'golden',
+    followUpType: 'date_plan',
   },
 ];
 

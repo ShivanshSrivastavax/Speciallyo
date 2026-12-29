@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Heart, PlusCircle, LayoutDashboard, LogOut, LogIn, Menu, X, Sparkles } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
@@ -8,6 +8,7 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const menuButton = useRef(null);
 
   // Do not show full navbar on public recipient proposal views
   if (/^\/(p|propose)\//.test(location.pathname) || location.pathname === '/demo') {
@@ -20,12 +21,19 @@ const Navbar = () => {
     setMobileMenuOpen(false);
   };
 
+  function handleMenuKeyDown(event) {
+    if (event.key !== 'Escape' || !mobileMenuOpen) return;
+    setMobileMenuOpen(false);
+    menuButton.current?.focus();
+  }
+
   return (
-    <header className="sticky top-0 z-40 backdrop-blur-md bg-white/70 border-b border-rose-100/80 shadow-xs">
+    <header className="sticky top-0 z-40 backdrop-blur-md bg-white/70 border-b border-rose-100/80 shadow-xs"
+      onKeyDown={handleMenuKeyDown}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Logo */}
-          <Link to="/" className="flex items-center space-x-2.5 group">
+          <Link to="/" className="flex shrink-0 items-center space-x-2.5 group" onClick={() => setMobileMenuOpen(false)}>
             <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-rose-500 to-pink-500 flex items-center justify-center text-white shadow-md shadow-rose-500/20 group-hover:scale-105 transition-transform duration-300">
               <Heart className="w-5 h-5 fill-white animate-pulse" />
             </div>
@@ -40,7 +48,7 @@ const Navbar = () => {
           </Link>
 
           {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center space-x-2">
+          <nav aria-label="Main navigation" className="hidden md:flex items-center space-x-2">
             <Link
               to="/"
               className={`px-3.5 py-2 rounded-xl text-sm font-medium transition-all ${
@@ -77,7 +85,7 @@ const Navbar = () => {
                 <div className="h-5 w-px bg-rose-200 mx-2" />
 
                 <div className="flex items-center space-x-3">
-                  <span className="text-xs font-semibold text-rose-700 bg-rose-100/70 px-2.5 py-1 rounded-full border border-rose-200">
+                  <span title={user?.name} className="max-w-[clamp(5rem,12vw,10rem)] truncate text-xs font-semibold text-rose-700 bg-rose-100/70 px-2.5 py-1 rounded-full border border-rose-200">
                     {user?.name || 'Creator'}
                   </span>
                   <button
@@ -112,9 +120,13 @@ const Navbar = () => {
           {/* Mobile menu button */}
           <div className="md:hidden flex items-center">
             <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              ref={menuButton}
+              type="button"
+              onClick={() => setMobileMenuOpen((open) => !open)}
               className="p-2 rounded-xl text-gray-600 hover:text-rose-600 hover:bg-rose-50 transition-colors"
               aria-label="Toggle menu"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation"
             >
               {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
             </button>
@@ -123,8 +135,8 @@ const Navbar = () => {
       </div>
 
       {/* Mobile menu dropdown */}
-      {mobileMenuOpen && (
-        <div className="md:hidden px-4 pt-2 pb-4 space-y-2 bg-white/95 backdrop-blur-lg border-b border-rose-100 shadow-lg animate-fadeIn">
+      <nav id="mobile-navigation" aria-label="Mobile navigation" hidden={!mobileMenuOpen}
+        className="md:hidden px-4 pt-2 pb-4 space-y-2 bg-white/95 backdrop-blur-lg border-b border-rose-100 shadow-lg animate-fadeIn">
           <Link
             to="/"
             onClick={() => setMobileMenuOpen(false)}
@@ -155,8 +167,8 @@ const Navbar = () => {
                 onClick={handleLogout}
                 className="w-full text-left flex items-center space-x-2 px-3 py-2 rounded-lg text-base font-medium text-red-600 hover:bg-red-50"
               >
-                <LogOut className="w-5 h-5" />
-                <span>Logout ({user?.name})</span>
+                <LogOut className="w-5 h-5 shrink-0" />
+                <span className="min-w-0 wrap-anywhere">Logout ({user?.name})</span>
               </button>
             </>
           ) : (
@@ -179,8 +191,7 @@ const Navbar = () => {
               </Link>
             </div>
           )}
-        </div>
-      )}
+      </nav>
     </header>
   );
 };

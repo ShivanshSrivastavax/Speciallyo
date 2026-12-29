@@ -28,7 +28,7 @@ Keep the existing proposal links, QR codes, and response history working. Use th
 
 ## 3. Make recipient replies reliable
 
-1. Save **Yes** or **Not now** on the server as a structured reply. Celebrate after a successful save. While submitting, show progress and prevent duplicate taps. On failure, keep the recipient's input and show a retry action. Use a submission key so retrying the same request returns the saved reply.
+1. Save **Yes** on the server as a structured reply. Celebrate after a successful save. While submitting, show progress and prevent duplicate taps. On failure, keep the recipient's input and show a retry action. Use a submission key so retrying the same request returns the saved reply.
 2. Return the surprise note after a saved acceptance. Keep it out of the initial proposal response, page metadata, and link previews. Explain to creators that anyone with an active link can open the proposal and respond.
 3. Save acceptance before offering optional date planning or a choice between two activities. Attach the plan to the saved reply so skipping the follow-up still leaves an acceptance. Store date, time, activity, and location as distinct fields where applicable and retain existing replies for display.
 4. Lead the dashboard with the latest reply, its timestamp, and any chosen plan. Keep visit counts secondary. If a creator already has the dashboard open, provide a clear way to refresh the replies.
@@ -42,7 +42,7 @@ Keep the existing proposal links, QR codes, and response history working. Use th
 - **Preview and sharing.** Reuse the recipient presentation for the builder preview. Preview the envelope, question, reply, and follow-up without writing responses or visits. Make **Copy link** the primary action after publish and keep **Download QR code** beside it.
 - **Recipient page.** Use a warm ivory background, deep rose accents, and a serif heading. Show who sent the letter when the creator provides a sender name. Let the recipient open the envelope, read the message, and see the question on its own screen. Use one optional visual and make music user-initiated.
 - **Load time.** Load the editor and dashboard code on their own routes. Defer optional media so the recipient can open the letter while media finishes loading.
-- **Accessibility.** Keep **Not now** visible and actionable even when evasion is selected. Make each offered animation behave consistently in preview and on the shared page. Support keyboard focus, readable contrast, screen-reader announcements for saves and errors, and reduced motion.
+- **Accessibility.** Make each offered animation behave consistently in preview and on the shared page. Support keyboard focus, readable contrast, screen-reader announcements for saves and errors, and reduced motion.
 
 **Done when** a first-time creator can publish and share from a phone in under two minutes after signing in, and the shared page matches what they previewed.
 

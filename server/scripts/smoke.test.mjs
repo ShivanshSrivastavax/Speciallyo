@@ -115,6 +115,12 @@ test('draft, publication, recipient delivery, and archival', async () => {
     await request(creatorPath, { method: 'PUT', token: owner.token, body: { theme: 'midnight' } });
     const restyled = await request(publicPath);
     assert.equal(restyled.proposal.theme, 'midnight');
+    for (const theme of ['cherry-blossom', 'red-velvet', 'lavender-dream']) {
+      await request(creatorPath, { method: 'PUT', token: owner.token, body: { theme } });
+      const themedLetter = await request(publicPath);
+      assert.equal(themedLetter.proposal.theme, theme);
+    }
+    await request(creatorPath, { method: 'PUT', token: owner.token, body: { theme: restyled.proposal.theme } });
     assert.equal(restyled.proposal.intro, opened.proposal.intro);
     assert.equal(restyled.proposal.signature, opened.proposal.signature);
     await request(`${publicPath}/visit`, { method: 'POST', body: {}, expected: 204 });
@@ -163,19 +169,17 @@ test('draft, publication, recipient delivery, and archival', async () => {
         calendar: { startsAt: '2035-01-15T13:00:00.000Z', timeZone: 'Asia/Kolkata' },
       } },
     });
-    const decline = await request(`${publicPath}/respond`, {
-      method: 'POST', body: { answer: 'not_now', submissionKey: randomUUID() },
+    await request(`${publicPath}/respond`, {
+      method: 'POST', expected: 400, body: { answer: 'not_now', submissionKey: randomUUID() },
     });
-    assert.equal(decline.followUp, null);
 
     const history = await request(`${creatorPath}/responses`, { token: owner.token });
-    assert.equal(history.responses.length, 2);
-    assert.equal(history.responses[0].answer, 'not_now');
-    assert.equal(history.responses[1].planActivity, 'Coffee');
-    assert.equal(history.responses[1].planTimeZone, 'Asia/Kolkata');
-    assert.equal(history.responses[1].planStartsAt, savedPlan.calendar.startsAt);
-    assert.equal(await prisma.replyNotification.findUnique({ where: { responseId: history.responses[0].id } }), null);
-    assert.equal('submissionKey' in history.responses[1], false);
+    assert.equal(history.responses.length, 1);
+    assert.equal(history.responses[0].answer, 'yes');
+    assert.equal(history.responses[0].planActivity, 'Coffee');
+    assert.equal(history.responses[0].planTimeZone, 'Asia/Kolkata');
+    assert.equal(history.responses[0].planStartsAt, savedPlan.calendar.startsAt);
+    assert.equal('submissionKey' in history.responses[0], false);
 
     await request(`${creatorPath}/status`, { method: 'PATCH', token: owner.token, body: { status: 'archived' } });
     await request(publicPath, { expected: 404 });

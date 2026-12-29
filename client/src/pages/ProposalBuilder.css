@@ -1,0 +1,134 @@
+.proposal-builder {
+  position: relative;
+  z-index: 1;
+}
+
+.proposal-builder .site-heading {
+  scroll-margin-top: 6rem;
+}
+
+.builder-form {
+  border-radius: 1.5rem;
+  background: linear-gradient(165deg, #fff 0%, #fffbfc 100%);
+  box-shadow: 0 14px 36px #8813370d;
+}
+
+.builder-form .site-field :is(input, textarea) {
+  border-color: #efc7ce;
+  border-radius: 0.7rem;
+}
+
+.builder-progress,
+.builder-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.builder-progress {
+  border-bottom: 1px solid #f5d9df;
+  padding-bottom: 0.85rem;
+}
+
+.builder-progress li {
+  border-radius: 999px;
+  padding: 0.35rem 0.8rem;
+  background: #fff1f4;
+  color: #743544;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.builder-progress li[aria-current="step"] {
+  background: #a91342;
+  color: white;
+}
+
+.builder-choices {
+  min-width: 0;
+}
+
+.builder-choices legend {
+  margin-bottom: 0.45rem;
+  font-size: 0.89rem;
+  font-weight: 700;
+}
+
+.builder-chip {
+  position: relative;
+  max-width: 100%;
+}
+
+.builder-chip input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.builder-chip-face {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0.32rem 0.72rem;
+  border: 1px solid #efcbd4;
+  border-radius: 999px;
+  background: #fff;
+  color: #562733;
+  font-size: 0.81rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.builder-chip-face:hover {
+  border-color: #db829d;
+  background: #fff2f6;
+}
+
+.builder-chip input:checked + .builder-chip-face {
+  border-color: #a91342;
+  background: linear-gradient(115deg, #a91342, #bb2057);
+  color: white;
+}
+
+.builder-chip input:focus-visible + .builder-chip-face {
+  outline: 2px solid #86163a;
+  outline-offset: 2px;
+}
+
+.builder-chip input:disabled + .builder-chip-face {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.builder-chip-swatch,
+.builder-chip-face img {
+  flex: none;
+  border-radius: 50%;
+}
+
+.builder-chip-swatch {
+  width: 0.8rem;
+  height: 0.8rem;
+  background: var(--letter-seal, #be123c);
+  box-shadow: 0 0 0 1px #df9cad;
+}
+
+.builder-chip-face img {
+  width: 1.35rem;
+  height: 1.35rem;
+  object-fit: cover;
+  background: #ffe4eb;
+}
+
+.builder-chip-symbol {
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.builder-choice-hint {
+  margin-top: 0.45rem;
+  color: #6c4c51;
+  font-size: 0.81rem;
+}

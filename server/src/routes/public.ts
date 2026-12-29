@@ -17,7 +17,7 @@ const proposalSelect = {
   gifUrl: true, spotifyUrl: true, buttonAnimation: true,
   photos: { select: { url: true }, orderBy: { position: "asc" } },
 } satisfies Prisma.ProposalSelect;
-const replySchema = z.object({ answer: z.enum(["yes", "not_now"]), submissionKey: z.uuid({ version: "v4" }) });
+const replySchema = z.object({ answer: z.literal("yes"), submissionKey: z.uuid({ version: "v4" }) });
 const planSchema = z.object({
   submissionKey: z.uuid({ version: "v4" }),
   plan: z.discriminatedUnion("type", [
@@ -130,7 +130,7 @@ router.post("/:slug/unlock", unlockLimit, async (req, res) => {
 
 router.post("/:slug/respond", submissionLimit, async (req, res) => {
   const input = replySchema.safeParse(req.body);
-  if (!input.success) return res.status(400).json({ error: "Please choose a reply." });
+  if (!input.success) return res.status(400).json({ error: "Please submit a valid Yes reply." });
   const { answer, submissionKey } = input.data;
   const result = await writePublic(async (db) => {
     const proposal = await accessibleProposal(db, req);
@@ -141,7 +141,7 @@ router.post("/:slug/respond", submissionLimit, async (req, res) => {
     });
     const reply = existing ?? await db.proposalResponse.create({
       data: {
-        proposalId: proposal.id, submissionKey, answer, response: answer === "yes" ? "Yes" : "Not now",
+        proposalId: proposal.id, submissionKey, answer, response: "Yes",
         notification: proposal.notifyOnReply ? { create: {} } : undefined,
       },
       select,

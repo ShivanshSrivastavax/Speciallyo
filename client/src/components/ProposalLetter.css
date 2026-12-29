@@ -67,6 +67,63 @@
   --site-rose: #324b6d;
 }
 
+[data-letter-theme="cherry-blossom"] {
+  --letter-glow: #ffe9e7;
+  --letter-backdrop: #f5cdd7;
+  --letter-paper: #fffaf7;
+  --letter-border: #dba5b4;
+  --letter-muted: #784454;
+  --letter-tint: #f8e3e7;
+  --letter-envelope: #e9a8ba;
+  --letter-fold: #f2bdca;
+  --letter-flap: #ffdce4;
+  --letter-seal: #9c3558;
+  --letter-shadow: #8d3b53;
+  --letter-hover: #802746;
+  --letter-display: Georgia, serif;
+  --letter-paper-art: radial-gradient(ellipse at 100% 0%, #f5c1d06e, transparent 40%), radial-gradient(ellipse at 0% 100%, #fce5dc, transparent 42%);
+  --site-ink: #4d2534;
+  --site-rose: #9c3558;
+}
+
+[data-letter-theme="red-velvet"] {
+  --letter-glow: #943a4f;
+  --letter-backdrop: #420f24;
+  --letter-paper: #fff5e8;
+  --letter-border: #c28d73;
+  --letter-muted: #754450;
+  --letter-tint: #f5ddda;
+  --letter-envelope: #6e1736;
+  --letter-fold: #8b2341;
+  --letter-flap: #a23850;
+  --letter-seal: #701637;
+  --letter-shadow: #3f1021;
+  --letter-hover: #520d25;
+  --letter-display: Georgia, serif;
+  --letter-paper-art: linear-gradient(135deg, #eed1b755, transparent 32%, transparent 68%, #eed1b755);
+  --site-ink: #41162a;
+  --site-rose: #841c3e;
+}
+
+[data-letter-theme="lavender-dream"] {
+  --letter-glow: #f4e8ff;
+  --letter-backdrop: #c8b9ea;
+  --letter-paper: #fcf9ff;
+  --letter-border: #b6a1d5;
+  --letter-muted: #5d4b77;
+  --letter-tint: #ece4f7;
+  --letter-envelope: #a494cb;
+  --letter-fold: #bdafe2;
+  --letter-flap: #ddcff6;
+  --letter-seal: #62498a;
+  --letter-shadow: #47315e;
+  --letter-hover: #4c346e;
+  --letter-display: Georgia, serif;
+  --letter-paper-art: radial-gradient(ellipse at 50% 0%, #e8dbfb99, transparent 54%);
+  --site-ink: #3d2d58;
+  --site-rose: #62498a;
+}
+
 .letter-experience {
   display: grid;
   place-items: center;
@@ -81,7 +138,7 @@
   width: min(100%, 38rem);
   padding: clamp(2.35rem, 7vw, 4.75rem) clamp(1.15rem, 7vw, 4.75rem);
   border: 1px solid var(--letter-border);
-  background: var(--letter-paper);
+  background: var(--letter-paper-art, none), var(--letter-paper);
   border-radius: 0.35rem;
   text-align: center;
   box-shadow: 0 25px 55px -32px var(--letter-shadow), inset 0 0 40px #a96d430a;
@@ -90,6 +147,8 @@
 .letter-corner { position: absolute; width: 1.45rem; height: 1.45rem; pointer-events: none; color: var(--letter-border); }
 .letter-corner-top { inset: 0.75rem auto auto 0.75rem; border-block-start: 1px solid; border-inline-start: 1px solid; }
 .letter-corner-bottom { inset: auto 0.75rem 0.75rem auto; border-block-end: 1px solid; border-inline-end: 1px solid; }
+[data-letter-theme="red-velvet"] .letter-corner-top { border-block-start: 3px double; border-inline-start: 3px double; }
+[data-letter-theme="red-velvet"] .letter-corner-bottom { border-block-end: 3px double; border-inline-end: 3px double; }
 .letter-title {
   margin: 0 0 1rem;
   font-family: var(--letter-display);

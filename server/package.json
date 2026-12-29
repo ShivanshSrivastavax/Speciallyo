@@ -8,6 +8,7 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "prisma:generate": "prisma generate",
+    "prepare:neon": "npm run prisma:generate && node scripts/prepare-neon.mjs",
     "prisma:migrate": "prisma migrate deploy",
     "prisma:push": "prisma db push",
     "test": "node --test scripts/smoke.test.mjs"
@@ -17,7 +18,8 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@prisma/client": "^5.22.0",
+    "@prisma/adapter-pg": "^6.19.0",
+    "@prisma/client": "^6.19.0",
     "bcryptjs": "^3.0.3",
     "cloudinary": "^2.11.0",
     "cors": "^2.8.6",
@@ -28,7 +30,8 @@
     "jsonwebtoken": "^9.0.3",
     "multer": "^2.3.0",
     "nanoid": "^5.1.16",
-    "prisma": "^5.22.0",
+    "prisma": "^6.19.0",
+    "serverless-http": "^4.0.0",
     "sharp": "^0.35.6",
     "zod": "^4.5.4"
   },
@@ -39,6 +42,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.2.0",
     "@types/node": "^26.5.0",
+    "esbuild": "^0.28.2",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
   }

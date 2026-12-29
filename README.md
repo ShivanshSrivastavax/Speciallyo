@@ -62,12 +62,21 @@ npm run start
 
 For a container host, build from the repository root with `docker build -t speciallyo-api server`. Provide the runtime settings through the host secret manager. Run the migration step separately with the migration role before pointing traffic at the new API. The image includes the Prisma schema and migration command for that job. Check `/ready` for database and schema readiness and `/health` for process liveness.
 
-For a Firebase release, set the actual API origin in the shell, then deploy Hosting only. This PowerShell example uses a placeholder origin.
+The production API runs on Neon Functions. From the repository root, build the Linux ARM64 bundle and deploy it to the linked branch. Keep the function's JWT secret and any reset email settings in the ignored `server/.env`.
+
+```powershell
+npm ci --prefix server
+npm run prepare:neon --prefix server
+neon deploy --project-id royal-poetry-03626180 --branch production --env server/.env --no-env-pull
+```
+
+The Neon deployment enables upgrade-on-sign-in for existing legacy accounts by default. Set `ALLOW_LEGACY_PASSWORD_UPGRADE=false` in `server/.env` when the migration window closes. Password reset emails require a verified sender. Reply email delivery requires a background worker.
+
+For a Firebase release, run Hosting deploy from the repository root. The build reads the public API origin from `client/.env.production`.
 
 ```powershell
 npm ci --prefix client
-$env:VITE_API_URL = 'https://api.example.com'
-firebase deploy --only hosting
+firebase deploy --only hosting --project speciallyo
 ```
 
 See [PLAN.md](PLAN.md) for the release goals and test matrix.

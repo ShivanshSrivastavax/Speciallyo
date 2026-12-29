@@ -8,6 +8,7 @@ import { api, apiError } from '../services/api';
 import { proposalLink } from '../services/proposalLink';
 import { getLetterTemplate, getLetterTheme, letterTemplates, letterThemes } from '../proposals/presets';
 import { formatLetterTime, localDateInput, localTimeZone } from '../proposals/schedule';
+import './ProposalBuilder.css';
 
 const questionIdeas = [
   'Would you go on a date with me?',
@@ -24,12 +25,51 @@ const gifs = [
   ['Puppy eyes', 'https://media.giphy.com/media/uw0KqTWZPAhuU/giphy.gif'],
   ['Anime love', 'https://media.giphy.com/media/26FLdmIp6wJr91JAI/giphy.gif'],
 ];
+const symbols = [
+  ['♡', 'Heart'], ['💖', 'Sparkling heart'], ['🌹', 'Rose'], ['💌', 'Love letter'],
+  ['💍', 'Ring'], ['🧸', 'Teddy bear'], ['✨', 'Sparkles'], ['🥰', 'Smiling face with hearts'],
+  ['🍓', 'Strawberry'], ['🍫', 'Chocolate'], ['🎀', 'Ribbon'],
+];
+const animations = [
+  ['none', 'None', 'Skip the extra playful No button.'],
+  ['evader', 'Full-Screen Runaway', 'No moves to a new spot across the screen.'],
+  ['shrink', 'Shrinking No', 'No gets smaller each time it is approached.'],
+  ['grow', 'Growing Yes', 'Yes gets bigger each time No is approached.'],
+  ['teleport', 'Screen Teleportation', 'No jumps between the corners of the screen.'],
+];
+const replyOptions = [
+  ['letter_only', 'Show confirmation'],
+  ['date_plan', 'Offer a date planner'],
+  ['two_options', 'Offer two choices'],
+];
 const defaultFollowUp = { type: 'letter_only', note: '', option1: '', option2: '', twoOptionsPrompt: '' };
 const newProposal = {
   recipientName: '', senderName: '', intro: '', signature: '', question: questionIdeas[0], slug: '',
   icon: '♡', gifUrl: '', spotifyUrl: '', buttonAnimation: 'none', followUp: defaultFollowUp,
 };
 const steps = ['Write', 'Personalize', 'Share'];
+
+function ChoiceChips({ label, name, value, onChange, options, description }) {
+  return (
+    <fieldset className="builder-choices" aria-describedby={description ? `${name}-description` : undefined}>
+      <legend>{label}</legend>
+      <div className="builder-chips">
+        {options.map(({ id, label: text, icon, image, theme }) => (
+          <label key={id} className="builder-chip" data-letter-theme={theme}>
+            <input type="radio" name={name} value={id} checked={value === id} onChange={onChange}
+              aria-label={icon ? text : undefined} />
+            <span className="builder-chip-face">
+              {theme && <span className="builder-chip-swatch" aria-hidden="true" />}
+              {image && <img src={image} alt="" loading="lazy" />}
+              {icon ? <span className="builder-chip-symbol" aria-hidden="true">{icon}</span> : text}
+            </span>
+          </label>
+        ))}
+      </div>
+      {description && <p className="builder-choice-hint" id={`${name}-description`}>{description}</p>}
+    </fieldset>
+  );
+}
 
 function Editor({ proposal, template, showPreview = false }) {
   const initial = proposal ? {
@@ -161,7 +201,7 @@ function Editor({ proposal, template, showPreview = false }) {
   const previewProposal = { ...form, media, recipientName: form.recipientName.trim() || 'Maya' };
 
   return (
-    <div className="site-shell site-page">
+    <div className="site-shell site-page proposal-builder">
       <Link to="/dashboard" className="text-button mb-5"><ArrowLeft size={16} /> Your proposals</Link>
       <h1 ref={heading} tabIndex={-1} className="site-heading mb-5">
         {published ? 'Your letter is ready' : proposal ? 'Edit your proposal' : 'Write your proposal'}
@@ -174,82 +214,61 @@ function Editor({ proposal, template, showPreview = false }) {
           <a className="text-button mt-4" href={proposalLink(published.slug)} target="_blank" rel="noreferrer">Open recipient page</a>
         </div>
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[1fr_0.9fr] lg:items-start">
-          <form className="site-panel grid gap-4" onSubmit={next}>
-            <ol className="flex flex-wrap gap-x-4 gap-y-1 text-sm border-b border-[#e8d5c9] pb-3">
-              {steps.map((label, index) => <li key={label} aria-current={index === step ? 'step' : undefined}
-                className={index === step ? 'font-bold text-[#882440]' : 'site-muted'}>{label}</li>)}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start">
+          <form className="site-panel builder-form grid gap-5 min-w-0" onSubmit={next}>
+            <ol className="builder-progress">
+              {steps.map((label, index) => (
+                <li key={label} aria-current={index === step ? 'step' : undefined}>{label}</li>
+              ))}
             </ol>
             {error && <p role="alert" className="site-error">{error}</p>}
             <fieldset className="grid gap-4 min-w-0" disabled={saving}>
               {step === 0 && (
                 <>
-                  {!proposal && <label className="site-field">Template
-                    <select value={starter.id} onChange={selectTemplate}>
-                      {letterTemplates.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-                    </select>
-                  </label>}
-                  <label className="site-field">To<input value={form.recipientName} onChange={field('recipientName')} required maxLength={80} placeholder="Maya" /></label>
-                  <label className="site-field">From (optional)<input value={form.senderName} onChange={field('senderName')} maxLength={80} placeholder="Alex" /></label>
-                  <label className="site-field">Start with a question
-                    <select value={questionIdeas.includes(form.question) ? form.question : ''} onChange={field('question')}>
-                      <option value="">Custom question</option>
-                      {questionIdeas.map((question) => <option key={question}>{question}</option>)}
-                    </select>
-                  </label>
-                  <label className="site-field">Your question<input value={form.question} onChange={field('question')} required maxLength={250} /></label>
+                  {!proposal && <ChoiceChips label="Template" name="template" value={starter.id} onChange={selectTemplate}
+                    options={letterTemplates.map(({ id, name }) => ({ id, label: name }))} />}
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="site-field">To<input value={form.recipientName} onChange={field('recipientName')} required maxLength={80} placeholder="Maya" /></label>
+                    <label className="site-field">From (optional)<input value={form.senderName} onChange={field('senderName')} maxLength={80} placeholder="Alex" /></label>
+                  </div>
+                  <ChoiceChips label="Question ideas" name="question-idea" value={form.question} onChange={field('question')}
+                    options={questionIdeas.map((question) => ({ id: question, label: question }))} />
+                  <label className="site-field">Your question<input value={form.question} onChange={field('question')} required maxLength={250} placeholder="Write your own question" /></label>
                   <label className="site-field">Opening message (optional)<textarea rows={2} value={form.intro} onChange={field('intro')} maxLength={1000} /></label>
                 </>
               )}
               {step === 1 && (
                 <>
-                  <fieldset className="min-w-0">
-                    <legend className="font-semibold mb-2">Letter theme</legend>
-                    <div className="grid grid-cols-2 gap-2">
-                      {letterThemes.map((theme) => (
-                        <label key={theme.id} className="letter-theme theme-option" data-letter-theme={theme.id}>
-                          <input type="radio" name="letter-theme" value={theme.id} checked={form.theme === theme.id}
-                            onChange={selectTheme} />
-                          <span className="theme-swatch" aria-hidden="true" />
-                          {theme.label}
-                        </label>
-                      ))}
-                    </div>
-                  </fieldset>
+                  <ChoiceChips label="Letter theme" name="letter-theme" value={form.theme} onChange={selectTheme}
+                    options={letterThemes.map(({ id, label }) => ({ id, label, theme: id }))} />
+                  <ChoiceChips label="Letter symbol" name="letter-symbol" value={form.icon || '♡'} onChange={field('icon')}
+                    options={(form.icon && !symbols.some(([icon]) => icon === form.icon)
+                      ? [[form.icon, `Current symbol ${form.icon}`], ...symbols] : symbols)
+                      .map(([icon, label]) => ({ id: icon, label, icon }))} />
+                  <ChoiceChips label="No button evasion mode" name="no-animation" value={form.buttonAnimation || 'none'}
+                    onChange={field('buttonAnimation')} options={animations.map(([id, label]) => ({ id, label }))}
+                    description={animations.find(([id]) => id === (form.buttonAnimation || 'none'))?.[2]} />
+                  <ChoiceChips label="After a Yes" name="reply-option" value={form.followUp.type} onChange={followUp('type')}
+                    options={replyOptions.map(([id, label]) => ({ id, label }))} />
+                  {form.followUp.type === 'two_options' && (
+                    <>
+                      <label className="site-field">Prompt<input maxLength={200} value={form.followUp.twoOptionsPrompt} onChange={followUp('twoOptionsPrompt')} /></label>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="site-field">First choice<input required maxLength={120} value={form.followUp.option1} onChange={followUp('option1')} /></label>
+                        <label className="site-field">Second choice<input required maxLength={120} value={form.followUp.option2} onChange={followUp('option2')} /></label>
+                      </div>
+                    </>
+                  )}
                   <label className="site-field">Signature (optional)<input value={form.signature} onChange={field('signature')} maxLength={80} placeholder="Always, Alex" /></label>
-                  <label className="site-field">Surprise note (optional)<textarea rows={4} value={form.followUp.note} onChange={followUp('note')} maxLength={5000} /></label>
-                  <p className="text-sm site-muted">The note appears after the recipient replies Yes.</p>
+                  <label className="site-field">Surprise note (optional)<textarea rows={3} value={form.followUp.note} onChange={followUp('note')} maxLength={5000} placeholder="A note to reveal after they say Yes" /></label>
+                  <ChoiceChips label="Reaction GIF" name="reaction-gif" value={form.gifUrl} onChange={field('gifUrl')}
+                    options={[{ id: '', label: 'None' }, ...gifs.map(([label, url]) => ({ id: url, label, image: url }))]} />
+                  <label className="site-field">Image or GIF URL<input type="url" value={form.gifUrl} onChange={field('gifUrl')} placeholder="https://" /></label>
+                  <label className="site-field">Spotify link<input type="url" value={form.spotifyUrl} onChange={field('spotifyUrl')} placeholder="https://open.spotify.com/…" /></label>
                   <StoryEditor media={media} load={ownerMedia} onChange={(update) => {
                     setMedia(update);
                     setMediaChanged(true);
                   }} />
-                  <details className="rounded-lg border border-[#e8d5c9] p-3" onInvalid={(event) => { event.currentTarget.open = true; }}>
-                    <summary className="font-semibold cursor-pointer">Media and reply options</summary>
-                    <div className="mt-4 grid gap-4">
-                      <label className="site-field">Letter symbol<select value={form.icon || '♡'} onChange={field('icon')}>
-                        {[...new Set([form.icon, '♡', '💖', '🌹', '💌', '💍', '🧸', '✨', '🥰', '🍓', '🍫', '🎀'].filter(Boolean))].map((icon) => <option key={icon}>{icon}</option>)}
-                      </select></label>
-                      <label className="site-field">Choose a GIF<select value={gifs.some(([, url]) => form.gifUrl === url) ? form.gifUrl : ''} onChange={field('gifUrl')}>
-                        <option value="">Custom or none</option>{gifs.map(([name, url]) => <option key={url} value={url}>{name}</option>)}
-                      </select></label>
-                      <label className="site-field">Image or GIF URL<input type="url" value={form.gifUrl} onChange={field('gifUrl')} placeholder="https://" /></label>
-                      <label className="site-field">Spotify link<input type="url" value={form.spotifyUrl} onChange={field('spotifyUrl')} placeholder="https://open.spotify.com/…" /></label>
-                      <label className="site-field">No button evasion mode<select value={form.buttonAnimation || 'none'} onChange={field('buttonAnimation')}>
-                        <option value="none">None</option><option value="evader">Full-Screen Runaway</option><option value="shrink">Shrinking No</option>
-                        <option value="grow">Growing Yes</option><option value="teleport">Screen Teleportation</option>
-                      </select></label>
-                      <label className="site-field">After a Yes<select value={form.followUp.type} onChange={followUp('type')}>
-                        <option value="letter_only">Show confirmation</option><option value="date_plan">Offer a date planner</option><option value="two_options">Offer two choices</option>
-                      </select></label>
-                      {form.followUp.type === 'two_options' && (
-                        <>
-                          <label className="site-field">Prompt<input maxLength={200} value={form.followUp.twoOptionsPrompt} onChange={followUp('twoOptionsPrompt')} /></label>
-                          <label className="site-field">First choice<input required maxLength={120} value={form.followUp.option1} onChange={followUp('option1')} /></label>
-                          <label className="site-field">Second choice<input required maxLength={120} value={form.followUp.option2} onChange={followUp('option2')} /></label>
-                        </>
-                      )}
-                    </div>
-                  </details>
                 </>
               )}
               {step === 2 && (
@@ -293,7 +312,7 @@ function Editor({ proposal, template, showPreview = false }) {
                 onClick={(event) => { if (event.currentTarget.form.reportValidity()) { event.preventDefault(); save(false); } }}>Save draft</button>}
             </div>
           </form>
-          <section className="grid gap-3" aria-label="Letter preview">
+          <section className="grid gap-3 min-w-0 lg:sticky lg:top-24" aria-label="Letter preview">
             <button type="button" className="site-button site-button-light justify-self-start" onClick={() => setPreviewOpen((open) => !open)}>
               <Eye size={17} /> {previewOpen ? 'Hide preview' : 'Preview letter'}
             </button>

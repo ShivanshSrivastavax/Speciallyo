@@ -95,7 +95,9 @@ router.put("/", async (req: AuthRequest, res, next) => {
     for (const [position, { id, kind, text, date, upload }] of items.entries()) {
       const fields = { position, text, date: kind === "photo" ? date ?? null : null };
       if (id) await db.letterMedia.update({ where: { id }, data: fields });
-      else if (upload) await db.letterMedia.create({ data: { proposalId, kind, ...fields, ...upload } });
+      else if (upload) await db.letterMedia.create({
+        data: { proposalId, kind, ...fields, mimeType: upload.mimeType, bytes: new Uint8Array(upload.bytes) },
+      });
     }
     return db.proposal.findUnique({ where, select: { media: orderedMedia } });
   });

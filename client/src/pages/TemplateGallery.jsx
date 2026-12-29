@@ -11,9 +11,9 @@ export default function TemplateGallery() {
     <section className="site-shell site-page">
       <h1 className="site-heading">Proposal templates</h1>
       <p className="site-muted mt-3 mb-7">Pick a starting point and make the letter yours.</p>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {letterTemplates.map((template) => (
-          <article key={template.id} className="site-panel grid gap-4">
+          <article key={template.id} className="site-panel grid content-start gap-4">
             <div className="letter-theme template-art" data-letter-theme={template.theme}>
               <LetterEnvelope theme={template.theme} />
             </div>
