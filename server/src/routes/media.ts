@@ -6,7 +6,6 @@ import { prisma } from "../db";
 import { orderedMedia, sendLetterMedia } from "../letterMedia";
 import { authenticateToken, AuthRequest } from "../middleware/auth";
 
-
 const router = Router({ mergeParams: true });
 router.use(authenticateToken);
 const upload = multer({ limits: { fileSize: 3 * 1024 * 1024, files: 6, fields: 1, fieldSize: 16_384 } }).array("files", 6);
