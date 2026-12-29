@@ -18,7 +18,18 @@ const questionIdeas = [
   'Will you be my boyfriend?',
   'Will you marry me?',
 ];
+const originalGifs = [
+  ['Beating heart', 'beating-heart'],
+  ['Love note', 'love-note'],
+  ['Flower bouquet', 'flower-bouquet'],
+  ['Love confetti', 'love-confetti'],
+  ['Blowing a kiss', 'blowing-a-kiss'],
+];
 const gifs = [
+  ...originalGifs.map(([name, file]) => {
+    const thumbnail = `/reactions/${file}.gif`;
+    return [name, `https://speciallyo.web.app${thumbnail}`, thumbnail];
+  }),
   ['Love bear', 'https://media.giphy.com/media/c76IJLufpNwSULPk77/giphy.gif'],
   ['Hugging cats', 'https://media.giphy.com/media/MDJ9IbxxvDUQM/giphy.gif'],
   ['Peach & Goma', 'https://media.giphy.com/media/LHZyixOnHwDDy/giphy.gif'],
@@ -262,7 +273,7 @@ function Editor({ proposal, template, showPreview = false }) {
                   <label className="site-field">Signature (optional)<input value={form.signature} onChange={field('signature')} maxLength={80} placeholder="Always, Alex" /></label>
                   <label className="site-field">Surprise note (optional)<textarea rows={3} value={form.followUp.note} onChange={followUp('note')} maxLength={5000} placeholder="A note to reveal after they say Yes" /></label>
                   <ChoiceChips label="Reaction GIF" name="reaction-gif" value={form.gifUrl} onChange={field('gifUrl')}
-                    options={[{ id: '', label: 'None' }, ...gifs.map(([label, url]) => ({ id: url, label, image: url }))]} />
+                    options={[{ id: '', label: 'None' }, ...gifs.map(([label, url, image = url]) => ({ id: url, label, image }))]} />
                   <label className="site-field">Image or GIF URL<input type="url" value={form.gifUrl} onChange={field('gifUrl')} placeholder="https://" /></label>
                   <label className="site-field">Spotify link<input type="url" value={form.spotifyUrl} onChange={field('spotifyUrl')} placeholder="https://open.spotify.com/…" /></label>
                   <StoryEditor media={media} load={ownerMedia} onChange={(update) => {
