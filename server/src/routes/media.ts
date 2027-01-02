@@ -25,8 +25,6 @@ function audioType(bytes: Buffer) {
   if (bytes.toString("ascii", 0, 3) === "ID3" || (bytes[0] === 255 && (bytes[1] & 0xe0) === 0xe0)) return "audio/mpeg";
   if (bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WAVE") return "audio/wav";
 }
-
-
 router.get("/:mediaId", async (req: AuthRequest, res) => {
   const media = await prisma.letterMedia.findFirst({
     where: { id: String(req.params.mediaId), proposal: { id: String(req.params.id), userId: req.user!.id } },
